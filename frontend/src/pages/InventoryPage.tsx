@@ -76,9 +76,42 @@ import {
   type InventoryDifferenceDto,
   type StockLevelDto,
   type VehicleStatusDto,
+  type UserDto,
 } from "../utils/api";
 
 const UNKNOWN_COUNTER_LABEL = "Unbekannt";
+
+/** Export requests use responseType "blob", so server error texts arrive as a Blob. */
+const readBlobErrorMessage = async (err: unknown): Promise<string | null> => {
+  const data = (err as { response?: { data?: unknown } })?.response?.data;
+  if (!(data instanceof Blob)) return null;
+  try {
+    const text = (await data.text()).trim();
+    if (!text) return null;
+    try {
+      const parsed = JSON.parse(text) as { message?: unknown };
+      return typeof parsed.message === "string" ? parsed.message : null;
+    } catch {
+      return text.length <= 300 ? text : null;
+    }
+  } catch {
+    return null;
+  }
+};
+
+interface ExportUserOption {
+  id: string;
+  label: string;
+}
+
+/** "Name – Kennzeichen / Lager", so the export scope of each user is visible in the dropdown. */
+const buildExportUserLabel = (exportUser: UserDto, vehicles: Array<{ id: string; licensePlate?: string }>) => {
+  const scopes: string[] = [];
+  const vehicle = exportUser.vehicleId ? vehicles.find((entry) => entry.id === exportUser.vehicleId) : undefined;
+  if (vehicle?.licensePlate) scopes.push(vehicle.licensePlate);
+  exportUser.locations?.forEach((location) => scopes.push(location.name || location.code));
+  return scopes.length ? `${exportUser.displayName} – ${scopes.join(", ")}` : exportUser.displayName;
+};
 
 const getCounterLabel = (line: InventoryLineDto) => line.countedByName || UNKNOWN_COUNTER_LABEL;
 
@@ -158,7 +191,7 @@ const InventoryPage = () => {
   const [pendingExpected, setPendingExpected] = useState<number | null>(null);
   const [alreadyScannedLine, setAlreadyScannedLine] = useState<any>(null);
   const [offlineCount, setOfflineCount] = useState(0);
-  const [exportVehicleFilters, setExportVehicleFilters] = useState<Record<string, string | null>>({});
+  const [exportUserFilters, setExportUserFilters] = useState<Record<string, string | null>>({});
   
   // Edit-Dialog für bereits erfasste Positionen
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -981,17 +1014,16 @@ const InventoryPage = () => {
     }
   };
 
-  const handleExportVehicleChange = (sessionId: string, vehicleId: string | null) => {
-    setExportVehicleFilters((prev) => ({ ...prev, [sessionId]: vehicleId }));
+  const handleExportUserChange = (sessionId: string, userId: string | null) => {
+    setExportUserFilters((prev) => ({ ...prev, [sessionId]: userId }));
   };
 
   const handleExportSession = async (sessionId: string, format: 'csv' | 'xlsx' | 'pdf') => {
     try {
-      // Für Techniker: Immer ihr zugewiesenes Fahrzeug verwenden
-      // Für Manager: Manuell ausgewähltes Fahrzeug oder alle
-      const selectedVehicleId = isTechnician 
-        ? user?.vehicleId 
-        : (canManageInventory ? exportVehicleFilters[sessionId] : user?.vehicleId) || undefined;
+      // Techniker: immer ihr zugewiesenes Fahrzeug
+      // Manager: ausgewählter Benutzer (dessen Fahrzeug und/oder Lager) oder alles
+      const selectedVehicleId = isTechnician || !canManageInventory ? user?.vehicleId || undefined : undefined;
+      const selectedUserId = !isTechnician && canManageInventory ? exportUserFilters[sessionId] || undefined : undefined;
 
       // iOS/Safari-Fallback: neues Tab vorab öffnen
       const previewWin = window.open('', '_blank');
@@ -999,10 +1031,15 @@ const InventoryPage = () => {
       const blob = await exportInventorySession(
         sessionId,
         format,
-        selectedVehicleId ? { vehicleId: selectedVehicleId } : undefined,
+        selectedUserId
+          ? { technicianId: selectedUserId }
+          : selectedVehicleId ? { vehicleId: selectedVehicleId } : undefined,
       );
       const url = window.URL.createObjectURL(blob);
-      const safeVehicleLabel = selectedVehicleId ? `_${selectedVehicleId}` : '';
+      const selectedUser = selectedUserId ? users.find((entry: UserDto) => entry.id === selectedUserId) : undefined;
+      const safeVehicleLabel = selectedUser
+        ? `_${selectedUser.username.replace(/[^a-zA-Z0-9_-]/g, '_')}`
+        : selectedVehicleId ? `_${selectedVehicleId}` : '';
 
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator as any).maxTouchPoints > 1);
       if (format === 'pdf' && isIOS && previewWin) {
@@ -1020,7 +1057,8 @@ const InventoryPage = () => {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
-      setError(`Fehler beim Export als ${format.toUpperCase()}.`);
+      const serverMessage = await readBlobErrorMessage(err);
+      setError(serverMessage ?? `Fehler beim Export als ${format.toUpperCase()}.`);
     }
   };
 
@@ -1111,6 +1149,28 @@ const InventoryPage = () => {
         label: `${item.code} - ${item.description}`,
       })),
     [items],
+  );
+
+  /**
+   * Users whose inventory can be exported separately: the users assigned to the session,
+   * or — for sessions without assignment — all users of the branch with a vehicle or warehouse.
+   */
+  const getExportUserOptions = useCallback(
+    (session: InventorySessionDto): ExportUserOption[] => {
+      const assignedIds = session.assignedUserIds ?? [];
+      const sessionBranchId = session.branchId ?? user?.branchId ?? null;
+      const candidates = assignedIds.length
+        ? users.filter((entry: UserDto) => assignedIds.includes(entry.id))
+        : users.filter(
+            (entry: UserDto) =>
+              (!!entry.vehicleId || !!entry.locations?.length) &&
+              (sessionBranchId === null || entry.branchId === sessionBranchId),
+          );
+      return candidates
+        .map((entry: UserDto) => ({ id: entry.id, label: buildExportUserLabel(entry, vehicles) }))
+        .sort((a, b) => a.label.localeCompare(b.label, "de", { sensitivity: "base" }));
+    },
+    [users, vehicles, user?.branchId],
   );
 
   const vehicleOptions = useMemo(() => {
@@ -1754,28 +1814,32 @@ const InventoryPage = () => {
                       }
                       size="small"
                     />
-                    {canManageInventory && (
+                    {canManageInventory && !isTechnician && (() => {
+                      const exportUserOptions = getExportUserOptions(session);
+                      return (
                       <Autocomplete
                         size="small"
-                        options={vehicleOptions}
+                        options={exportUserOptions}
                         value={
-                          vehicleOptions.find(
-                            (option) => option.id === exportVehicleFilters[session.id],
+                          exportUserOptions.find(
+                            (option) => option.id === exportUserFilters[session.id],
                           ) ?? null
                         }
-                        onChange={(_, value) => handleExportVehicleChange(session.id, value?.id ?? null)}
+                        onChange={(_, value) => handleExportUserChange(session.id, value?.id ?? null)}
                         isOptionEqualToValue={(option, value) => option.id === value.id}
+                        noOptionsText="Keine Benutzer zugeordnet"
                         renderInput={(params) => (
                           <TextField
                             {...params}
-                            label="Fahrzeug für Export"
+                            label="Benutzer für Export"
                             variant="outlined"
                             size="small"
-                            sx={{ minWidth: 220 }}
+                            sx={{ minWidth: 260 }}
                           />
                         )}
                       />
-                    )}
+                      );
+                    })()}
                     {canExportInventory && (
                       <>
                         <IconButton

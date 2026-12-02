@@ -12,6 +12,9 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - Migration `AddCountedByUserToInventoryLines` ergänzt die Spalte `inventory_lines.countedByUserId` (nullable, bestehende Daten bleiben unverändert). Backups enthalten das Feld; ältere Backups lassen sich weiter einspielen.
 - DSGVO: Gespeichert wird nur die Benutzer-ID; angezeigt wird der aktuelle Anzeigename, anonymisierte Benutzer erscheinen daher als „Gelöschter Benutzer".
 
+### Änderung
+- **Inventur-Export pro Benutzer:** Das Feld „Fahrzeug für Export" heißt jetzt **Benutzer für Export** und listet die Benutzer, denen die Inventur zugeordnet ist (bei Inventuren ohne Zuordnung alle Benutzer der Niederlassung mit Fahrzeug oder Lager). Der Export enthält dann genau die Positionen dieses Benutzers: sein Fahrzeug und/oder seine Lager inklusive aller Unter-Lagerorte. Ohne Auswahl wird wie bisher alles exportiert. Techniker exportieren weiterhin nur ihr eigenes Fahrzeug.
+
 ---
 
 ## [4.9.1] – 2026-11-10 · Dashboard-Hinweis öffnet direkt „Offen" bei den Bestellungen
