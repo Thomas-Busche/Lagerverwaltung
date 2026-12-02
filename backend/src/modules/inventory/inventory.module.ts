@@ -2,6 +2,7 @@
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { ItemsModule } from "../items/items.module";
+import { LocationsModule } from "../locations/locations.module";
 import { SystemConfig } from "../logging/entities/system-config.entity";
 import { LoggingModule } from "../logging/logging.module";
 import { ReportsModule } from "../reports/reports.module";
@@ -23,6 +24,7 @@ import { InventoryService } from "./inventory.service";
   imports: [
     TypeOrmModule.forFeature([InventorySession, InventoryLine, InventoryVehicleStatus, StockLevel, SystemConfig, User]),
     ItemsModule,
+    LocationsModule,
     VehiclesModule,
     StockModule,
     ReportsModule,

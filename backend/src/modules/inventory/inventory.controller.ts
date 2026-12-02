@@ -22,6 +22,7 @@ import { buildContentDisposition } from "../../common/utils/content-disposition.
 import { Roles } from "../auth/decorators/roles.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
+import { LocationsService } from "../locations/locations.service";
 import { ExportService } from "../reports/export.service";
 import { StockService } from "../stock/stock.service";
 import { UsersService } from "../users/users.service";
@@ -47,6 +48,7 @@ export class InventoryController {
     private readonly templateService: InventoryTemplateService,
     private readonly usersService: UsersService,
     private readonly stockService: StockService,
+    private readonly locationsService: LocationsService,
   ) {}
 
   @Get()
@@ -173,16 +175,18 @@ export class InventoryController {
       return;
     }
 
-    const { filteredSession, appliedVehicleId } = await this.filterSessionLines(
+    // Technicians may only export their own scope, not other users'.
+    const exportUserId = req.user?.role === "TECHNICIAN" && technicianId ? req.user.id : technicianId;
+    const { filteredSession, appliedFilter } = await this.filterSessionLines(
       session,
       vehicleId,
-      technicianId,
+      exportUserId,
     );
 
-    if (appliedVehicleId && (filteredSession.lines?.length ?? 0) === 0) {
+    if (appliedFilter && (filteredSession.lines?.length ?? 0) === 0) {
       res
         .status(404)
-        .send("Keine Inventurpositionen für das ausgewählte Fahrzeug/Techniker gefunden.");
+        .send("Keine Inventurpositionen für das ausgewählte Fahrzeug bzw. den Benutzer gefunden.");
       return;
     }
     
@@ -336,37 +340,51 @@ export class InventoryController {
   private async filterSessionLines(
     session: InventorySession,
     vehicleId?: string,
-    technicianId?: string,
+    userId?: string,
   ) {
-    let appliedVehicleId = vehicleId;
-
-    if (!appliedVehicleId && technicianId) {
-      const technician = await this.usersService.findOneById(technicianId);
-      if (!technician) {
-        throw new BadRequestException("Techniker nicht gefunden.");
-      }
-      if (!technician.vehicleId) {
-        throw new BadRequestException(
-          "Dem Techniker ist kein Fahrzeug zugeordnet. Bitte zuerst zuweisen.",
-        );
-      }
-      appliedVehicleId = technician.vehicleId;
+    if (vehicleId) {
+      const filteredLines = (session.lines ?? []).filter((line) => line.vehicle?.id === vehicleId);
+      return { filteredSession: { ...session, lines: filteredLines }, appliedFilter: true };
     }
 
-    if (!appliedVehicleId) {
-      return { filteredSession: session, appliedVehicleId: null };
+    if (!userId) {
+      return { filteredSession: session, appliedFilter: false };
     }
 
-    const filteredLines = (session.lines ?? []).filter(
-      (line) => line.vehicle?.id === appliedVehicleId,
-    );
+    const filteredLines = await this.filterLinesForUser(session, userId);
+    return { filteredSession: { ...session, lines: filteredLines }, appliedFilter: true };
+  }
 
-    return {
-      filteredSession: {
-        ...session,
-        lines: filteredLines,
-      },
-      appliedVehicleId,
-    };
+  /**
+   * Lines belonging to a user's inventory scope: their vehicle and/or their assigned
+   * warehouses (including all sub-locations such as shelves).
+   */
+  private async filterLinesForUser(session: InventorySession, userId: string) {
+    const assignedUser = await this.usersService.findOneById(userId);
+    if (!assignedUser) {
+      throw new BadRequestException("Benutzer nicht gefunden.");
+    }
+
+    const userLocationIds = assignedUser.locations?.map((location) => location.id) ?? [];
+    if (!assignedUser.vehicleId && userLocationIds.length === 0) {
+      throw new BadRequestException(
+        "Dem Benutzer ist weder ein Fahrzeug noch ein Lager zugeordnet. Bitte zuerst zuweisen.",
+      );
+    }
+
+    const warehouseLocationIds = new Set<string>();
+    for (const locationId of userLocationIds) {
+      const descendantIds = await this.locationsService.getDescendantLocationIds(locationId, session.branchId);
+      descendantIds.forEach((id) => warehouseLocationIds.add(id));
+    }
+
+    return (session.lines ?? []).filter((line) => {
+      if (line.vehicle) {
+        return line.vehicle.id === assignedUser.vehicleId;
+      }
+      // Same fallback as the difference calculation: no explicit location → item's storage location
+      const lineLocationId = line.location?.id ?? line.item?.storageLocation?.id ?? null;
+      return !!lineLocationId && warehouseLocationIds.has(lineLocationId);
+    });
   }
 }
