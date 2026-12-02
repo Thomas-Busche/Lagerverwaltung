@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useCallback, useMemo } from "react";
+﻿import React, { Fragment, useEffect, useState, useCallback, useMemo } from "react";
 import {
   Alert,
   Box,
@@ -7,6 +7,7 @@ import {
   CardContent,
   Chip,
   Dialog,
+  FormControlLabel,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -17,6 +18,7 @@ import {
   ListItemText,
   Paper,
   Stack,
+  Switch,
   TextField,
   Typography,
   Table,
@@ -75,6 +77,34 @@ import {
   type StockLevelDto,
   type VehicleStatusDto,
 } from "../utils/api";
+
+const UNKNOWN_COUNTER_LABEL = "Unbekannt";
+
+const getCounterLabel = (line: InventoryLineDto) => line.countedByName || UNKNOWN_COUNTER_LABEL;
+
+interface InventoryLineGroup {
+  key: string;
+  /** Null when lines are shown ungrouped. */
+  label: string | null;
+  lines: InventoryLineDto[];
+}
+
+/** Groups lines by the recording user; lines without a user go last as "Unbekannt". */
+const groupLinesByCounter = (lines: InventoryLineDto[]): InventoryLineGroup[] => {
+  const groupsByKey = new Map<string, InventoryLineGroup>();
+  lines.forEach((line) => {
+    const key = line.countedByUserId || "unknown";
+    if (!groupsByKey.has(key)) {
+      groupsByKey.set(key, { key, label: getCounterLabel(line), lines: [] });
+    }
+    groupsByKey.get(key)!.lines.push(line);
+  });
+  return Array.from(groupsByKey.values()).sort((a, b) => {
+    if (a.key === "unknown") return 1;
+    if (b.key === "unknown") return -1;
+    return (a.label || "").localeCompare(b.label || "", "de", { sensitivity: "base" });
+  });
+};
 
 const InventoryPage = () => {
   const user = useAuthStore((state: any) => state.user);
@@ -450,6 +480,16 @@ const InventoryPage = () => {
       });
     });
   }, [activeSession?.lines, defaultVehicle?.id, isTechnician]);
+
+  const [groupLinesByUser, setGroupLinesByUser] = useState(false);
+
+  const lineGroups = useMemo<InventoryLineGroup[]>(
+    () =>
+      groupLinesByUser
+        ? groupLinesByCounter(sortedLines)
+        : [{ key: "all", label: null, lines: sortedLines }],
+    [groupLinesByUser, sortedLines],
+  );
 
   const usingVehicle = selectedVehicle ?? defaultVehicle;
 
@@ -1428,12 +1468,33 @@ const InventoryPage = () => {
               {sortedLines.length > 0 && (
                 <>
                   <Divider />
-                  <Typography variant="subtitle1">
-                    Erfasste Positionen ({sortedLines.length})
-                  </Typography>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+                    <Typography variant="subtitle1">
+                      Erfasste Positionen ({sortedLines.length})
+                    </Typography>
+                    {canManageInventoryNonTech && (
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            size="small"
+                            checked={groupLinesByUser}
+                            onChange={(event) => setGroupLinesByUser(event.target.checked)}
+                          />
+                        }
+                        label="Nach Benutzer gruppieren"
+                      />
+                    )}
+                  </Stack>
                   {isMobileView ? (
                     <Stack spacing={1}>
-                      {sortedLines.map((line: any) => {
+                      {lineGroups.map((group) => (
+                      <Fragment key={group.key}>
+                      {group.label && (
+                        <Typography variant="subtitle2" color="text.secondary" sx={{ pt: 1 }}>
+                          {group.label} ({group.lines.length})
+                        </Typography>
+                      )}
+                      {group.lines.map((line) => {
                         const difference = line.countedQuantity - line.expectedQuantity;
                         const diffColor = difference === 0 ? "success.main" : difference > 0 ? "warning.main" : "error.main";
                         return (
@@ -1489,11 +1550,16 @@ const InventoryPage = () => {
                                   </Typography>
                                 </Box>
                               </Box>
-                              {(line.vehicle?.licensePlate || line.note) && (
+                              {(line.vehicle?.licensePlate || line.note || canManageInventoryNonTech) && (
                                 <Stack direction="row" spacing={1} flexWrap="wrap">
                                   {line.vehicle?.licensePlate && (
                                     <Typography variant="caption" color="text.secondary">
                                       {line.vehicle.licensePlate}
+                                    </Typography>
+                                  )}
+                                  {canManageInventoryNonTech && (
+                                    <Typography variant="caption" color="text.secondary">
+                                      Erfasst von: {getCounterLabel(line)}
                                     </Typography>
                                   )}
                                   {line.note && (
@@ -1529,6 +1595,8 @@ const InventoryPage = () => {
                           </Paper>
                         );
                       })}
+                      </Fragment>
+                      ))}
                     </Stack>
                   ) : (
                     <TableContainer sx={{ overflowX: "auto" }}>
@@ -1544,11 +1612,23 @@ const InventoryPage = () => {
                             <TableCell align="right">Erwartete Menge</TableCell>
                             <TableCell align="right">Differenz</TableCell>
                             <TableCell>Notiz</TableCell>
+                            {canManageInventoryNonTech && <TableCell>Erfasst von</TableCell>}
                             <TableCell align="center">Aktionen</TableCell>
                           </TableRow>
                         </TableHead>
                         <TableBody>
-                          {sortedLines.map((line: any) => (
+                          {lineGroups.map((group) => (
+                          <Fragment key={group.key}>
+                          {group.label && (
+                            <TableRow sx={{ bgcolor: "action.hover" }}>
+                              <TableCell colSpan={canManageInventoryNonTech ? 11 : 10}>
+                                <Typography variant="subtitle2">
+                                  {group.label} ({group.lines.length})
+                                </Typography>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                          {group.lines.map((line) => (
                             <TableRow key={line.id}>
                               <TableCell>{line.item?.code || "-"}</TableCell>
                               <TableCell>{line.item?.description || "-"}</TableCell>
@@ -1563,6 +1643,7 @@ const InventoryPage = () => {
                                 {renderDifferenceChip(line.countedQuantity - line.expectedQuantity)}
                               </TableCell>
                               <TableCell>{line.note || "-"}</TableCell>
+                              {canManageInventoryNonTech && <TableCell>{getCounterLabel(line)}</TableCell>}
                               <TableCell align="center">
                                 {!currentVehicleSubmitted && activeSession.status === 'DRAFT' && (
                                   <IconButton
@@ -1587,6 +1668,8 @@ const InventoryPage = () => {
                                 )}
                               </TableCell>
                             </TableRow>
+                          ))}
+                          </Fragment>
                           ))}
                         </TableBody>
                       </Table>

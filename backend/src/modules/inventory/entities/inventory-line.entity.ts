@@ -41,4 +41,13 @@ export class InventoryLine {
 
   @Column({ type: "varchar", length: 255, nullable: true })
   note!: string | null;
+
+  // Soft reference to users.id (no FK): users are anonymized, never hard-deleted,
+  // and lines recorded before this column existed stay NULL ("Unbekannt").
+  @Column({ type: "char", length: 36, nullable: true, default: null })
+  countedByUserId!: string | null;
+
+  // Not persisted: resolved from the current user record when a session is loaded,
+  // so anonymized users automatically show their anonymized display name.
+  countedByName?: string | null;
 }

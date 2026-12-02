@@ -1119,6 +1119,9 @@ export interface InventoryLineDto {
   note?: string | null;
   item: ItemDto;
   vehicle?: VehicleDto | null;
+  /** Null for lines recorded before user tracking existed. */
+  countedByUserId?: string | null;
+  countedByName?: string | null;
 }
 
 export interface StartInventoryRequest {

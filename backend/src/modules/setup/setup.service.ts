@@ -293,6 +293,7 @@ export class SetupService implements OnModuleInit {
           expectedQuantity: il.expectedQuantity,
           countedQuantity: il.countedQuantity,
           note: il.note,
+          countedByUserId: il.countedByUserId ?? null,
         })),
         itemCodes: itemCodes.map((ic): BackupItemCode => ({
           id: ic.id,
@@ -458,7 +459,7 @@ export class SetupService implements OnModuleInit {
           id: il.id, session: { id: il.sessionId as string }, item: { id: il.itemId as string },
           vehicle: il.vehicleId ? { id: il.vehicleId } : null,
           location: il.locationId ? { id: il.locationId } : null,
-          expectedQuantity: il.expectedQuantity, countedQuantity: il.countedQuantity, note: il.note,
+          expectedQuantity: il.expectedQuantity, countedQuantity: il.countedQuantity, note: il.note, countedByUserId: il.countedByUserId ?? null,
         })));
       }
 
@@ -681,7 +682,7 @@ export class SetupService implements OnModuleInit {
             id: il.id, session: { id: il.sessionId as string }, item: { id: il.itemId as string },
             vehicle: il.vehicleId ? { id: il.vehicleId } : null,
             location: il.locationId ? { id: il.locationId } : null,
-            expectedQuantity: il.expectedQuantity, countedQuantity: il.countedQuantity, note: il.note,
+            expectedQuantity: il.expectedQuantity, countedQuantity: il.countedQuantity, note: il.note, countedByUserId: il.countedByUserId ?? null,
           })));
         }
       }

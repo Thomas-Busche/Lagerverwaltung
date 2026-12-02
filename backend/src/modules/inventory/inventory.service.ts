@@ -4,7 +4,7 @@ import { Injectable, NotFoundException, ConflictException, BadRequestException, 
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, IsNull, Repository } from "typeorm";
+import { DataSource, In, IsNull, Repository } from "typeorm";
 
 import { ItemsService } from "../items/items.service";
 import { LogLevel, LogCategory } from "../logging/entities/system-log.entity";
@@ -115,10 +115,35 @@ export class InventoryService {
     );
   }
 
-  findSessionById(id: string, branchId?: string | null) {
-    return this.sessionsRepository.findOne({
+  async findSessionById(id: string, branchId?: string | null) {
+    const session = await this.sessionsRepository.findOne({
       where: this.sessionWhereForBranch(id, branchId),
       relations: ["lines", "lines.item", "lines.item.storageLocation", "lines.vehicle", "lines.location", "vehicleStatuses", "vehicleStatuses.vehicle", "branch"],
+    });
+    if (session?.lines?.length) {
+      await this.attachCountedByNames(session.lines);
+    }
+    return session;
+  }
+
+  /**
+   * Resolves the display name of the user who recorded each line. Only the display
+   * name is exposed (no user entity), and lines without a user stay null.
+   */
+  private async attachCountedByNames(lines: InventoryLine[]): Promise<void> {
+    const userIds = [...new Set(lines.map((line) => line.countedByUserId).filter((userId): userId is string => !!userId))];
+    if (userIds.length === 0) {
+      lines.forEach((line) => (line.countedByName = null));
+      return;
+    }
+
+    const users = await this.usersRepository.find({
+      where: { id: In(userIds) },
+      select: { id: true, displayName: true, username: true },
+    });
+    const namesById = new Map(users.map((user) => [user.id, user.displayName || user.username]));
+    lines.forEach((line) => {
+      line.countedByName = line.countedByUserId ? namesById.get(line.countedByUserId) ?? null : null;
     });
   }
 
@@ -198,7 +223,7 @@ export class InventoryService {
     return this.sessionsRepository.save(session);
   }
 
-  async recordLine(dto: RecordInventoryLineDto, branchId?: string | null) {
+  async recordLine(dto: RecordInventoryLineDto, branchId?: string | null, countedByUserId?: string | null) {
     await this.ensureSessionIsEditable(dto.sessionId, branchId);
 
     const session = await this.sessionsRepository.findOne({ where: this.sessionWhereForBranch(dto.sessionId, branchId) });
@@ -238,6 +263,7 @@ export class InventoryService {
       countedQuantity: dto.countedQuantity,
       expectedQuantity: dto.expectedQuantity,
       note: dto.note ?? undefined,
+      countedByUserId: countedByUserId ?? null,
     });
 
     return this.linesRepository.save(line);

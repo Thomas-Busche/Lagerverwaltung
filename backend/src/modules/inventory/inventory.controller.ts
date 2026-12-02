@@ -91,7 +91,7 @@ export class InventoryController {
   @Post("line")
   @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
   recordLine(@Body() dto: RecordInventoryLineDto, @Req() req: Request) {
-    return this.inventoryService.recordLine(dto, req.user?.branchId);
+    return this.inventoryService.recordLine(dto, req.user?.branchId, req.user?.id);
   }
 
   @Post("remove-vehicle-stock")
