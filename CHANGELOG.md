@@ -8,7 +8,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 ## [Unreleased] · Inventur: erfassender Benutzer
 
 ### Neue Funktion
-- **Inventur:** Jede neu erfasste Position speichert jetzt, welcher Benutzer sie erfasst hat. In „Erfasste Positionen" sehen Manager und Lager die Spalte **Erfasst von** und können über den Schalter **Nach Benutzer gruppieren** die Positionen pro Benutzer anzeigen. Positionen, die vor diesem Update erfasst wurden, erscheinen als „Unbekannt". Beim Korrigieren einer Menge wird der korrigierende Benutzer eingetragen.
+- **Inventur:** Jede neu erfasste Position speichert jetzt, welcher Benutzer sie erfasst hat. In „Erfasste Positionen" sehen Benutzer mit Inventur-Verwaltungsrecht (keine Techniker) die Spalte **Erfasst von** und können über den Schalter **Nach Benutzer gruppieren** die Positionen pro Benutzer anzeigen. Positionen, die vor diesem Update erfasst wurden, erscheinen als „Unbekannt". Beim Korrigieren einer Menge wird der korrigierende Benutzer eingetragen.
 - Migration `AddCountedByUserToInventoryLines` ergänzt die Spalte `inventory_lines.countedByUserId` (nullable, bestehende Daten bleiben unverändert). Backups enthalten das Feld; ältere Backups lassen sich weiter einspielen.
 - DSGVO: Gespeichert wird nur die Benutzer-ID; angezeigt wird der aktuelle Anzeigename, anonymisierte Benutzer erscheinen daher als „Gelöschter Benutzer".
 
