@@ -138,6 +138,8 @@ export interface BackupInventoryLine {
   expectedQuantity: number;
   countedQuantity: number;
   note: string | null;
+  // Optional: backups created before this field existed don't contain it.
+  countedByUserId?: string | null;
 }
 
 export interface BackupItemCode {
