@@ -38,6 +38,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ### Änderung: Status pro Mitarbeiter
 - Statt „Zählt noch“ zeigt der Status jetzt **Nicht gestartet** (noch keine Position erfasst) bzw. **Läuft** (mindestens eine Position erfasst). „Eingereicht“ und „Gebucht“ bleiben unverändert.
+- **Dashboard:** Die Kachel **Offene Inventuren** ist anklickbar und öffnet direkt die Inventur (Desktop und App, für Benutzer mit Inventur-Recht).
 
 ---
 
