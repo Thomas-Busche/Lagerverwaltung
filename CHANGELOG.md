@@ -33,6 +33,9 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 ### Fehlerbehebung: Inventur-Positionen pro Bereich
 - Lager-Mitarbeiter (und Techniker) sehen in einer gemeinsamen Inventur nur noch die Positionen ihres eigenen Bereichs (zugeordnetes Fahrzeug und/oder Lager inkl. Unter-Lagerorte) sowie Positionen, die sie selbst erfasst haben. Vorher sah z. B. das Tonerlager auch alle Positionen des Teilelagers, und „X erfasst / Y fehlen“ war dadurch falsch. Das gilt auch für Differenzen und Export. Manager sehen weiterhin alles. Benutzer ohne Fahrzeug und ohne Lager sehen wie bisher alle Positionen.
 
+### Fehlerbehebung: Techniker zählen nur ihr Fahrzeug
+- Techniker, denen zusätzlich ein Lager (z. B. Teilelager) zugeordnet ist, damit sie dort Teile entnehmen können, hatten dieses Lager auch als Inventurbereich. In „Status pro Mitarbeiter“ standen sie deshalb mit allen Teilelager-Positionen, und „Prüfen & buchen“ hätte das Teilelager mitgebucht. Der Inventurbereich eines Technikers ist jetzt nur sein Fahrzeug, auch bei Fehlliste, Export, Sichtbarkeit und Einreichen. Die Lagerzuordnung für Entnahmen bleibt unverändert.
+
 ---
 
 ## [4.9.1] – 2026-11-10 · Dashboard-Hinweis öffnet direkt „Offen" bei den Bestellungen

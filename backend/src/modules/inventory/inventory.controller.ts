@@ -131,7 +131,10 @@ export class InventoryController {
     // Warehouse users without a vehicle submit only their own warehouse scope instead of
     // locking the whole session for everybody else.
     const isWarehouseScopeSubmit =
-      !!user && userRole !== "MANAGER" && !body.vehicleId && !user.vehicleId && (user.locationIds?.length ?? 0) > 0;
+      !!user &&
+      userRole !== "MANAGER" &&
+      userRole !== "TECHNICIAN" &&
+      !body.vehicleId && !user.vehicleId && (user.locationIds?.length ?? 0) > 0;
     if (isWarehouseScopeSubmit) {
       return this.userScopeService.submitOwnWarehouseScope(sessionId, this.toRequester(req));
     }

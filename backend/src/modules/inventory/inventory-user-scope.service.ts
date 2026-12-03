@@ -17,6 +17,13 @@ import { InventoryVehicleStatus, InventoryVehicleStatusState } from "./entities/
 import { InventoryBookingService } from "./inventory-booking.service";
 import { InventoryService, type InventoryDifference } from "./inventory.service";
 
+/**
+ * Warehouses a user counts in an inventory. Technicians are often assigned to a warehouse only to
+ * take parts from it; their inventory scope is their vehicle alone.
+ */
+export const inventoryWarehousesOf = (user: Pick<User, "role" | "locations">) =>
+  user.role === "TECHNICIAN" ? [] : (user.locations ?? []);
+
 /** A user's inventory scope: their vehicle and/or their warehouses incl. all sub-locations. */
 interface UserScope {
   user: User;
@@ -102,7 +109,7 @@ export class InventoryUserScopeService {
       return lines;
     }
     const user = await this.usersService.findOneById(requester.id);
-    if (!user || (!user.vehicleId && !(user.locations?.length ?? 0))) {
+    if (!user || (!user.vehicleId && inventoryWarehousesOf(user).length === 0)) {
       return lines;
     }
     const scope = await this.buildScope(user, session.branchId);
@@ -134,7 +141,7 @@ export class InventoryUserScopeService {
         userId: participant.id,
         displayName: participant.displayName || participant.username,
         vehicleLabel: this.vehicleLabelOf(session, scope.vehicleId, vehicleStatus),
-        warehouseNames: (participant.locations ?? []).map((location) => location.name || location.code),
+        warehouseNames: inventoryWarehousesOf(participant).map((location) => location.name || location.code),
         status: isSubmitted ? InventoryUserStatusState.SUBMITTED : InventoryUserStatusState.DRAFT,
         submittedBy: userStatus?.submittedBy ?? vehicleStatus?.submittedBy ?? null,
         submittedAt: userStatus?.submittedAt ?? vehicleStatus?.submittedAt ?? null,
@@ -337,7 +344,7 @@ export class InventoryUserScopeService {
       return this.usersRepository.find({ where: { id: In(assignedIds) }, relations: ["locations"] });
     }
     const branchUsers = await this.usersService.findAll(session.branchId);
-    return branchUsers.filter((entry) => !!entry.vehicleId || (entry.locations?.length ?? 0) > 0);
+    return branchUsers.filter((entry) => !!entry.vehicleId || inventoryWarehousesOf(entry).length > 0);
   }
 
   private async resolveScope(userId: string, branchId: string | null): Promise<UserScope> {
@@ -345,7 +352,7 @@ export class InventoryUserScopeService {
     if (!user) {
       throw new NotFoundException("Benutzer nicht gefunden.");
     }
-    if (!user.vehicleId && !(user.locations?.length ?? 0)) {
+    if (!user.vehicleId && inventoryWarehousesOf(user).length === 0) {
       throw new BadRequestException(
         "Dem Benutzer ist weder ein Fahrzeug noch ein Lager zugeordnet. Bitte zuerst zuweisen.",
       );
@@ -355,7 +362,7 @@ export class InventoryUserScopeService {
 
   private async buildScope(user: User, branchId: string | null): Promise<UserScope> {
     const warehouseLocationIds = new Set<string>();
-    for (const location of user.locations ?? []) {
+    for (const location of inventoryWarehousesOf(user)) {
       const descendantIds = await this.locationsService.getDescendantLocationIds(location.id, branchId);
       descendantIds.forEach((id) => warehouseLocationIds.add(id));
     }

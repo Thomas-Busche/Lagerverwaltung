@@ -112,7 +112,10 @@ const buildExportUserLabel = (exportUser: UserDto, vehicles: Array<{ id: string;
   const scopes: string[] = [];
   const vehicle = exportUser.vehicleId ? vehicles.find((entry) => entry.id === exportUser.vehicleId) : undefined;
   if (vehicle?.licensePlate) scopes.push(vehicle.licensePlate);
-  exportUser.locations?.forEach((location) => scopes.push(location.name || location.code));
+  // Technicians count only their vehicle, even if they may take parts from a warehouse
+  if (exportUser.role !== "TECHNICIAN") {
+    exportUser.locations?.forEach((location) => scopes.push(location.name || location.code));
+  }
   return scopes.length ? `${exportUser.displayName} – ${scopes.join(", ")}` : exportUser.displayName;
 };
 
@@ -1241,7 +1244,7 @@ const InventoryPage = () => {
         ? users.filter((entry: UserDto) => assignedIds.includes(entry.id))
         : users.filter(
             (entry: UserDto) =>
-              (!!entry.vehicleId || !!entry.locations?.length) &&
+              (!!entry.vehicleId || (entry.role !== "TECHNICIAN" && !!entry.locations?.length)) &&
               (sessionBranchId === null || entry.branchId === sessionBranchId),
           );
       return candidates
