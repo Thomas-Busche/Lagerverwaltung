@@ -83,6 +83,8 @@ export class InventoryController {
       throw new BadRequestException("Session nicht gefunden");
     }
 
+    // Users only see the positions of their own vehicle/warehouse, not those of colleagues.
+    session.lines = await this.userScopeService.getVisibleLines(session, this.toRequester(req));
     return session;
   }
 
@@ -225,8 +227,12 @@ export class InventoryController {
       return;
     }
 
-    // Technicians may only export their own scope, not other users'.
-    const exportUserId = req.user?.role === "TECHNICIAN" && technicianId ? req.user.id : technicianId;
+    // Non-managers may only export their own scope, not other users'.
+    const isManager = req.user?.role === "MANAGER";
+    if (!isManager) {
+      session.lines = await this.userScopeService.getVisibleLines(session, this.toRequester(req));
+    }
+    const exportUserId = !isManager && technicianId ? req.user?.id : technicianId;
     const { filteredSession, appliedFilter } = await this.filterSessionLines(
       session,
       vehicleId,
@@ -291,9 +297,22 @@ export class InventoryController {
 
   @Get("sessions/:sessionId/differences")
   @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
-  getSessionDifferences(@Param("sessionId") sessionId: string, @Req() req: Request) {
+  async getSessionDifferences(@Param("sessionId") sessionId: string, @Req() req: Request) {
     const user = req.user;
-    return this.inventoryService.getSessionDifferences(sessionId, user);
+    if (user?.role === "MANAGER") {
+      return this.inventoryService.getSessionDifferences(sessionId, user);
+    }
+    const session = await this.inventoryService.findSessionById(sessionId, user?.branchId);
+    if (!session) {
+      throw new BadRequestException("Session nicht gefunden");
+    }
+    const visibleLines = await this.userScopeService.getVisibleLines(session, this.toRequester(req));
+    return this.inventoryService.getSessionDifferences(
+      sessionId,
+      user,
+      undefined,
+      new Set(visibleLines.map((line) => line.id)),
+    );
   }
 
   @Get("sessions/:sessionId/vehicle-statuses")
