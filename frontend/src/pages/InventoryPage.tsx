@@ -351,28 +351,36 @@ const InventoryPage = () => {
     [defaultVehicle, resolveExpectedQuantity, selectedVehicle],
   );
 
+  /** Line already recorded in this session for the item at the current place (vehicle or warehouse). */
+  const findExistingLine = useCallback(
+    (itemId: string | undefined, vehicle: any): any => {
+      if (!itemId) return null;
+      return (
+        activeSession?.lines?.find(
+          (line: any) => line.item?.id === itemId && (line.vehicle?.id || null) === (vehicle?.id || null),
+        ) ?? null
+      );
+    },
+    [activeSession?.lines],
+  );
+
+  /**
+   * Opens the quantity dialog. For an item that was already counted, the user chooses
+   * "Dazuzählen" (item stored in several places) or "Ersetzen" (correction).
+   */
   const openQuantityDialogForItem = useCallback(
-    (item: any) => {
-      const expected = selectItemForEntry(item);
+    (item: any, options?: { expected?: number; quantity?: string }) => {
+      const resolvedExpected = selectItemForEntry(item);
+      const expected = options?.expected ?? resolvedExpected;
       setPendingItem(item);
       setPendingExpected(expected);
-      setQuantityInput("");
+      setQuantityInput(options?.quantity ?? "");
       setQuantityError(null);
-
-      // Prüfe ob Artikel bereits in dieser Session erfasst wurde
-      const vehicle = selectedVehicle ?? defaultVehicle;
-      const existing = activeSession?.lines?.find(
-        (line: any) =>
-          line.item?.id === item.id &&
-          (line.vehicle?.id || null) === (vehicle?.id || null),
-      ) ?? null;
-      setAlreadyScannedLine(existing);
-
-      // Bereits erfasst: Feld bleibt leer, der Benutzer wählt "Dazuzählen" oder "Ersetzen"
+      setAlreadyScannedLine(findExistingLine(item.id, selectedVehicle ?? defaultVehicle));
       setQuantityDialogOpen(true);
       return expected;
     },
-    [selectItemForEntry, activeSession, selectedVehicle, defaultVehicle],
+    [selectItemForEntry, findExistingLine, selectedVehicle, defaultVehicle],
   );
 
   const loadSessions = useCallback(async () => {
@@ -556,6 +564,11 @@ const InventoryPage = () => {
   const vehicleStockPlace: string | null = usingVehicle
     ? ((usingVehicle as { licensePlate?: string }).licensePlate || 'Fahrzeug')
     : null;
+
+  const selectedItemExistingLine = useMemo(
+    () => findExistingLine(selectedItem?.id, selectedVehicle ?? defaultVehicle),
+    [findExistingLine, selectedItem?.id, selectedVehicle, defaultVehicle],
+  );
 
   const missingItemRows = useMemo<MissingItemRow[]>(
     () =>
@@ -927,6 +940,12 @@ const InventoryPage = () => {
     const countedValue = Number.isNaN(parsedCounted) ? 0 : parsedCounted;
     const expectedValue = Number.isNaN(parsedExpected) ? 0 : parsedExpected;
 
+    // Already counted: same choice as when scanning (add to or replace the existing count)
+    if (findExistingLine(itemToUse.id, selectedVehicle ?? defaultVehicle)) {
+      openQuantityDialogForItem(itemToUse, { expected: expectedValue, quantity: String(countedValue) });
+      return;
+    }
+
     await submitInventoryLine({
       item: itemToUse,
       counted: countedValue,
@@ -1197,6 +1216,7 @@ const InventoryPage = () => {
       counted: countedValue,
       expected,
       vehicle: selectedVehicle ?? defaultVehicle ?? undefined,
+      note: note.trim() || undefined,
     });
   };
 
@@ -1487,12 +1507,26 @@ const InventoryPage = () => {
                   <ScannerButton onDetected={handleScanCode} size="large" disabled={isLoading} />
                 </Stack>
 
+                {selectedItemExistingLine && (
+                  <Alert severity="warning" sx={{ py: 0.5 }}>
+                    Dieser Artikel wurde bereits gezählt: <strong>{selectedItemExistingLine.countedQuantity}</strong> Stk.
+                    Bei „Position erfassen“ kannst du die Menge dazuzählen oder ersetzen.
+                  </Alert>
+                )}
+
                 <Stack direction="row" spacing={2}>
                   <TextField
                     fullWidth
                     label="Artikelnummer manuell"
                     value={manualCode}
                     onChange={(e: any) => setManualCode(e.target.value)}
+                    onKeyDown={(e: any) => {
+                      // Hand scanners on desktop type the code and finish with Enter
+                      if (e.key === "Enter" && manualCode.trim() && activeSession && !isLoading) {
+                        e.preventDefault();
+                        handleManualCodeApply();
+                      }
+                    }}
                     placeholder="z.B. 12345678"
                     inputProps={{ autoCapitalize: "characters" }}
                   />
