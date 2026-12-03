@@ -46,6 +46,19 @@ const getErrorMessage = (err: unknown, fallback: string) => {
 
 const formatDateTime = (value: string | null) => (value ? new Date(value).toLocaleString("de-DE") : "");
 
+/** Status per user: not started (no positions yet), running, submitted or booked. */
+const getStatusChip = (
+  row: InventoryUserStatusDto,
+): { label: string; color: "default" | "info" | "success"; variant: "filled" | "outlined" } => {
+  if (row.status === "SUBMITTED") {
+    return { label: row.bookedAt ? "Gebucht" : "Eingereicht", color: "success", variant: "filled" };
+  }
+  if (row.lineCount === 0) {
+    return { label: "Nicht gestartet", color: "default", variant: "outlined" };
+  }
+  return { label: "Läuft", color: "info", variant: "filled" };
+};
+
 const describeScope = (row: InventoryUserStatusDto) =>
   [row.vehicleLabel, ...row.warehouseNames].filter(Boolean).join(", ") || "kein Bereich";
 
@@ -203,11 +216,7 @@ const InventoryUserScopePanel = ({ sessionId, isSessionDraft, onChanged }: Inven
                 </Typography>
               </Box>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                <Chip
-                  label={isSubmitted ? (row.bookedAt ? "Gebucht" : "Eingereicht") : "Zählt noch"}
-                  color={isSubmitted ? "success" : "default"}
-                  size="small"
-                />
+                <Chip {...getStatusChip(row)} size="small" />
                 <Button size="small" onClick={() => void openReview(row, true)} disabled={isBusy}>
                   Fehlende Artikel
                 </Button>
