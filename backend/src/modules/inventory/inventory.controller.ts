@@ -7,9 +7,11 @@ import {
   Post,
   Patch,
   Param,
+  ParseUUIDPipe,
   Query,
   Req,
   Res,
+  UnauthorizedException,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -22,7 +24,6 @@ import { buildContentDisposition } from "../../common/utils/content-disposition.
 import { Roles } from "../auth/decorators/roles.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
-import { LocationsService } from "../locations/locations.service";
 import { ExportService } from "../reports/export.service";
 import { StockService } from "../stock/stock.service";
 import { UsersService } from "../users/users.service";
@@ -37,6 +38,7 @@ import { VehicleStatusDto } from "./dto/vehicle-status.dto";
 import type { InventorySession } from "./entities/inventory-session.entity";
 import type { InventoryVehicleStatusState } from "./entities/inventory-vehicle-status.entity";
 import { InventoryTemplateService, type InventoryTemplateUpload } from "./inventory-template.service";
+import { InventoryUserScopeService, type InventoryRequester } from "./inventory-user-scope.service";
 import { InventoryService } from "./inventory.service";
 
 @Controller("inventory")
@@ -48,7 +50,7 @@ export class InventoryController {
     private readonly templateService: InventoryTemplateService,
     private readonly usersService: UsersService,
     private readonly stockService: StockService,
-    private readonly locationsService: LocationsService,
+    private readonly userScopeService: InventoryUserScopeService,
   ) {}
 
   @Get()
@@ -92,7 +94,10 @@ export class InventoryController {
 
   @Post("line")
   @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
-  recordLine(@Body() dto: RecordInventoryLineDto, @Req() req: Request) {
+  async recordLine(@Body() dto: RecordInventoryLineDto, @Req() req: Request) {
+    if (!dto.vehicleId && req.user?.id) {
+      await this.userScopeService.ensureUserScopeEditable(dto.sessionId, req.user.id);
+    }
     return this.inventoryService.recordLine(dto, req.user?.branchId, req.user?.id);
   }
 
@@ -121,6 +126,14 @@ export class InventoryController {
 
     // Sicherheit: applyAdjustments darf nur von Managern gesetzt werden.
     // Techniker/Warehouse reichen nur zur Prüfung ein — der Manager bucht die Differenzen.
+    // Warehouse users without a vehicle submit only their own warehouse scope instead of
+    // locking the whole session for everybody else.
+    const isWarehouseScopeSubmit =
+      !!user && userRole !== "MANAGER" && !body.vehicleId && !user.vehicleId && (user.locationIds?.length ?? 0) > 0;
+    if (isWarehouseScopeSubmit) {
+      return this.userScopeService.submitOwnWarehouseScope(sessionId, this.toRequester(req));
+    }
+
     const securedBody: SubmitInventoryDto = {
       ...body,
       applyAdjustments: userRole === "MANAGER" ? (body.applyAdjustments ?? false) : false,
@@ -156,6 +169,43 @@ export class InventoryController {
   ) {
     const username = req.user?.username ?? "Unknown";
     return this.inventoryService.finalizeSession(sessionId, username, body, req.user?.branchId);
+  }
+
+  @Get("sessions/:sessionId/user-statuses")
+  @Roles("MANAGER")
+  getUserStatuses(@Param("sessionId") sessionId: string, @Req() req: Request) {
+    return this.userScopeService.getUserStatuses(sessionId, req.user?.branchId ?? null);
+  }
+
+  /** Differences and not yet counted items of one user; non-managers only for themselves. */
+  @Get("sessions/:sessionId/users/:userId/review")
+  @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
+  getUserReview(
+    @Param("sessionId") sessionId: string,
+    @Param("userId", new ParseUUIDPipe()) userId: string,
+    @Req() req: Request,
+  ) {
+    return this.userScopeService.getUserReview(sessionId, userId, this.toRequester(req));
+  }
+
+  @Patch("sessions/:sessionId/users/:userId/book")
+  @Roles("MANAGER")
+  bookUserScope(
+    @Param("sessionId") sessionId: string,
+    @Param("userId", new ParseUUIDPipe()) userId: string,
+    @Req() req: Request,
+  ) {
+    return this.userScopeService.bookUserScope(sessionId, userId, this.toRequester(req));
+  }
+
+  @Patch("sessions/:sessionId/users/:userId/reopen")
+  @Roles("MANAGER")
+  reopenUserScope(
+    @Param("sessionId") sessionId: string,
+    @Param("userId", new ParseUUIDPipe()) userId: string,
+    @Req() req: Request,
+  ) {
+    return this.userScopeService.reopenUserScope(sessionId, userId, this.toRequester(req));
   }
 
   @Get(":sessionId/export")
@@ -285,7 +335,10 @@ export class InventoryController {
 
   @Delete("line/:lineId")
   @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
-  deleteLine(@Param("lineId") lineId: string) {
+  async deleteLine(@Param("lineId") lineId: string, @Req() req: Request) {
+    if (req.user?.id) {
+      await this.userScopeService.ensureLineEditableBy(lineId, req.user.id);
+    }
     return this.inventoryService.deleteLine(lineId);
   }
 
@@ -351,40 +404,19 @@ export class InventoryController {
       return { filteredSession: session, appliedFilter: false };
     }
 
-    const filteredLines = await this.filterLinesForUser(session, userId);
+    const filteredLines = await this.userScopeService.getLinesForUser(session, userId);
     return { filteredSession: { ...session, lines: filteredLines }, appliedFilter: true };
   }
 
-  /**
-   * Lines belonging to a user's inventory scope: their vehicle and/or their assigned
-   * warehouses (including all sub-locations such as shelves).
-   */
-  private async filterLinesForUser(session: InventorySession, userId: string) {
-    const assignedUser = await this.usersService.findOneById(userId);
-    if (!assignedUser) {
-      throw new BadRequestException("Benutzer nicht gefunden.");
+  private toRequester(req: Request): InventoryRequester {
+    if (!req.user) {
+      throw new UnauthorizedException();
     }
-
-    const userLocationIds = assignedUser.locations?.map((location) => location.id) ?? [];
-    if (!assignedUser.vehicleId && userLocationIds.length === 0) {
-      throw new BadRequestException(
-        "Dem Benutzer ist weder ein Fahrzeug noch ein Lager zugeordnet. Bitte zuerst zuweisen.",
-      );
-    }
-
-    const warehouseLocationIds = new Set<string>();
-    for (const locationId of userLocationIds) {
-      const descendantIds = await this.locationsService.getDescendantLocationIds(locationId, session.branchId);
-      descendantIds.forEach((id) => warehouseLocationIds.add(id));
-    }
-
-    return (session.lines ?? []).filter((line) => {
-      if (line.vehicle) {
-        return line.vehicle.id === assignedUser.vehicleId;
-      }
-      // Same fallback as the difference calculation: no explicit location → item's storage location
-      const lineLocationId = line.location?.id ?? line.item?.storageLocation?.id ?? null;
-      return !!lineLocationId && warehouseLocationIds.has(lineLocationId);
-    });
+    return {
+      id: req.user.id,
+      username: req.user.username,
+      role: req.user.role,
+      branchId: req.user.branchId,
+    };
   }
 }

@@ -1178,6 +1178,8 @@ export interface InventoryDifferenceDto {
   countedQuantity: number;
   expectedQuantity: number;
   delta: number;
+  /** Part of delta not yet booked to stock (0 when already booked). */
+  openDelta?: number;
 }
 
 export interface VehicleStatusDto {
@@ -1284,6 +1286,64 @@ export const reopenInventoryVehicle = async (sessionId: string, vehicleId: strin
 
 export const fetchInventoryDifferences = async (sessionId: string): Promise<InventoryDifferencesResponse> => {
   const response = await api.get<InventoryDifferencesResponse>(`/inventory/sessions/${sessionId}/differences`);
+  return response.data;
+};
+
+export type InventoryUserScopeState = "DRAFT" | "SUBMITTED";
+
+export interface InventoryUserStatusDto {
+  userId: string;
+  displayName: string;
+  vehicleLabel: string | null;
+  warehouseNames: string[];
+  status: InventoryUserScopeState;
+  submittedBy: string | null;
+  submittedAt: string | null;
+  bookedBy: string | null;
+  bookedAt: string | null;
+  lineCount: number;
+  openDifferenceCount: number;
+}
+
+export interface InventoryMissingItemDto {
+  itemId: string;
+  itemCode: string;
+  itemDescription: string;
+  itemDescriptionSecondary: string | null;
+  manufacturer: string;
+  productGroup: string;
+  stockPlace: string;
+  stockQuantity: number;
+}
+
+export interface InventoryUserReviewDto {
+  userId: string;
+  displayName: string;
+  status: InventoryUserScopeState;
+  differences: InventoryDifferenceDto[];
+  missingItems: InventoryMissingItemDto[];
+}
+
+export const fetchInventoryUserStatuses = async (sessionId: string): Promise<InventoryUserStatusDto[]> => {
+  const response = await api.get<InventoryUserStatusDto[]>(`/inventory/sessions/${sessionId}/user-statuses`);
+  return response.data;
+};
+
+export const fetchInventoryUserReview = async (sessionId: string, userId: string): Promise<InventoryUserReviewDto> => {
+  const response = await api.get<InventoryUserReviewDto>(`/inventory/sessions/${sessionId}/users/${userId}/review`);
+  return response.data;
+};
+
+export const bookInventoryUserScope = async (
+  sessionId: string,
+  userId: string,
+): Promise<{ bookedLineCount: number; bookedDeltaSum: number; statuses: InventoryUserStatusDto[] }> => {
+  const response = await api.patch(`/inventory/sessions/${sessionId}/users/${userId}/book`);
+  return response.data;
+};
+
+export const reopenInventoryUserScope = async (sessionId: string, userId: string): Promise<InventoryUserStatusDto[]> => {
+  const response = await api.patch<InventoryUserStatusDto[]>(`/inventory/sessions/${sessionId}/users/${userId}/reopen`);
   return response.data;
 };
 

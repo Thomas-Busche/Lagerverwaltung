@@ -46,6 +46,8 @@ import {
 } from "@mui/icons-material";
 import { ScannerButton } from "../components/ScannerButton";
 import ConfirmDialog from "../components/ConfirmDialog";
+import InventoryUserScopePanel from "../components/inventory/InventoryUserScopePanel";
+import MissingItemsDialog, { type MissingItemRow } from "../components/inventory/MissingItemsDialog";
 import { findItemByCode } from "../utils/itemLookup";
 import useScanSound from "../hooks/useScanSound";
 import useAuthStore from "../store/useAuthStore";
@@ -76,6 +78,7 @@ import {
   type InventoryDifferenceDto,
   type StockLevelDto,
   type VehicleStatusDto,
+  fetchInventoryUserReview,
   type UserDto,
 } from "../utils/api";
 
@@ -111,6 +114,11 @@ const buildExportUserLabel = (exportUser: UserDto, vehicles: Array<{ id: string;
   if (vehicle?.licensePlate) scopes.push(vehicle.licensePlate);
   exportUser.locations?.forEach((location) => scopes.push(location.name || location.code));
   return scopes.length ? `${exportUser.displayName} – ${scopes.join(", ")}` : exportUser.displayName;
+};
+
+/** Stock level as returned for the missing-items check (vehicle or warehouse stock). */
+type MissingStockLevel = StockLevelDto & {
+  location?: { id: string; name?: string | null; code?: string } | null;
 };
 
 const getCounterLabel = (line: InventoryLineDto) => line.countedByName || UNKNOWN_COUNTER_LABEL;
@@ -160,6 +168,7 @@ const InventoryPage = () => {
   const [locationStock, setLocationStock] = useState<any[]>([]);
   const [vehicleStatuses, setVehicleStatuses] = useState<any[]>([]);
   const [currentVehicleSubmitted, setCurrentVehicleSubmitted] = useState(false);
+  const [missingItemsDialogOpen, setMissingItemsDialogOpen] = useState(false);
   
   // Dialog states
   const [startDialogOpen, setStartDialogOpen] = useState(false);
@@ -178,6 +187,7 @@ const InventoryPage = () => {
   const canManageInventory = hasPermission("inventory.manage");
   const canExportInventory = hasPermission("stock.read");
   const isTechnician = user?.role === "TECHNICIAN";
+  const isManager = user?.role === "MANAGER";
   const canManageInventoryNonTech = canManageInventory && !isTechnician;
   const theme = useTheme();
   const isMobileView = useMediaQuery(theme.breakpoints.down("sm"));
@@ -425,6 +435,15 @@ const InventoryPage = () => {
         const isSubmitted = myVehicleStatus?.status === 'SUBMITTED';
         console.log('[InventoryPage] currentVehicleSubmitted wird gesetzt auf:', isSubmitted);
         setCurrentVehicleSubmitted(isSubmitted);
+      } else if (!isManager && !user?.vehicleId && user?.id) {
+        // Warehouse users submit their own scope; once submitted, recording is locked for them.
+        try {
+          const ownReview = await fetchInventoryUserReview(sessionId, user.id);
+          setCurrentVehicleSubmitted(ownReview.status === 'SUBMITTED');
+        } catch {
+          // No warehouse assigned: nothing to lock per user
+          setCurrentVehicleSubmitted(false);
+        }
       } else {
         setCurrentVehicleSubmitted(false);
       }
@@ -433,7 +452,7 @@ const InventoryPage = () => {
       setVehicleStatuses([]);
       setCurrentVehicleSubmitted(false);
     }
-  }, [isTechnician, defaultVehicle]);
+  }, [isTechnician, isManager, defaultVehicle, user?.vehicleId, user?.id]);
 
   const loadVehicleStock = useCallback(async (vehicleId: string) => {
     try {
@@ -537,6 +556,40 @@ const InventoryPage = () => {
     const scannedIds = new Set(sortedLines.map((l: any) => l.item?.id));
     return stock.filter((s: any) => s.quantity > 0 && !scannedIds.has(s.item?.id));
   }, [usingVehicle, vehicleStock, locationStock, sortedLines]);
+
+  const vehicleStockPlace: string | null = usingVehicle
+    ? ((usingVehicle as { licensePlate?: string }).licensePlate || 'Fahrzeug')
+    : null;
+
+  const missingItemRows = useMemo<MissingItemRow[]>(
+    () =>
+      (missingItems as MissingStockLevel[]).map((stockLevel, index) => ({
+        key: `${stockLevel.item?.id}-${stockLevel.location?.id ?? ''}-${index}`,
+        itemCode: stockLevel.item?.code ?? '',
+        itemDescription: stockLevel.item?.description ?? '',
+        itemDescriptionSecondary: stockLevel.item?.descriptionSecondary ?? null,
+        manufacturer: stockLevel.item?.manufacturer ?? null,
+        productGroup: stockLevel.item?.productGroup ?? null,
+        stockPlace: vehicleStockPlace
+          ? vehicleStockPlace
+          : stockLevel.location?.name || stockLevel.location?.code || stockLevel.item?.storageLocation?.name || 'Lager',
+        stockQuantity: stockLevel.quantity,
+      })),
+    [missingItems, vehicleStockPlace],
+  );
+
+  // Vehicles of users in the per-user panel are booked there; the vehicle list only keeps the rest.
+  const vehicleIdsCoveredByUsers = useMemo(
+    () => new Set(users.map((entry: UserDto) => entry.vehicleId).filter(Boolean)),
+    [users],
+  );
+
+  const reloadAfterUserScopeChange = useCallback(async () => {
+    await loadSessions();
+    if (activeSession?.id) {
+      await loadVehicleStatusesForSession(activeSession.id);
+    }
+  }, [loadSessions, loadVehicleStatusesForSession, activeSession?.id]);
 
   const renderDifferenceChip = (difference: number) => (
     <Chip
@@ -1311,15 +1364,25 @@ const InventoryPage = () => {
                   )}
 
                   {/* Per-Fahrzeug Status Anzeige */}
-                  {vehicleStatuses && vehicleStatuses.length > 0 && (
+                  {isManager && (
+                    <InventoryUserScopePanel
+                      sessionId={activeSession.id}
+                      isSessionDraft={activeSession.status === 'DRAFT'}
+                      onChanged={reloadAfterUserScopeChange}
+                    />
+                  )}
+
+                  {vehicleStatuses && vehicleStatuses.length > 0 && (!isManager || vehicleStatuses.some((vs: any) => !vehicleIdsCoveredByUsers.has(vs.vehicleId))) && (
                     <Box sx={{ mt: 2, p: 2, bgcolor: 'background.default', borderRadius: 1 }}>
                       <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
-                        {isTechnician ? 'Status meines Fahrzeugs:' : 'Status pro Fahrzeug:'}
+                        {isTechnician ? 'Status meines Fahrzeugs:' : isManager ? 'Fahrzeuge ohne zugeordneten Mitarbeiter:' : 'Status pro Fahrzeug:'}
                       </Typography>
                       <Stack spacing={1}>
                         {(isTechnician
                           ? vehicleStatuses.filter((vs: any) => vs.vehicleId === defaultVehicle?.id)
-                          : vehicleStatuses
+                          : isManager
+                            ? vehicleStatuses.filter((vs: any) => !vehicleIdsCoveredByUsers.has(vs.vehicleId))
+                            : vehicleStatuses
                         ).map((vs: any) => (
                           <Box key={vs.vehicleId} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1, bgcolor: 'background.paper', borderRadius: 0.5 }}>
                             <Typography variant="body2">
@@ -1390,7 +1453,14 @@ const InventoryPage = () => {
                       {missingItems.length === 0 ? (
                         <Chip label="Alle erfasst" size="small" color="success" />
                       ) : (
-                        <Chip label={`${missingItems.length} fehlen`} size="small" color="warning" />
+                        <Chip
+                          label={`${missingItems.length} fehlen`}
+                          size="small"
+                          color="warning"
+                          clickable
+                          onClick={() => setMissingItemsDialogOpen(true)}
+                          title="Fehlende Artikel anzeigen"
+                        />
                       )}
                     </Stack>
                   )}
@@ -2103,28 +2173,15 @@ const InventoryPage = () => {
         <DialogContent sx={{ px: { xs: 3, sm: 3 }, pb: { xs: 2, sm: 2 }, pt: { xs: 1.5, sm: 2 } }}>
           {missingItems.length > 0 && (
             <Box sx={{ mb: 2 }}>
-              <Alert severity="warning">
-                <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-                  {missingItems.length} Artikel aus dem Bestand noch nicht gescannt:
-                </Typography>
-                <Box component="ul" sx={{ m: 0, pl: 2 }}>
-                  {missingItems.slice(0, 10).map((s: any) => (
-                    <li key={s.item?.id}>
-                      <Typography variant="caption">
-                        <strong>{s.item?.code}</strong> – {s.item?.description}
-                        {s.item?.descriptionSecondary ? ` · ${s.item.descriptionSecondary}` : ''}{' '}
-                        (Bestand: {s.quantity})
-                      </Typography>
-                    </li>
-                  ))}
-                  {missingItems.length > 10 && (
-                    <li>
-                      <Typography variant="caption" color="text.secondary">
-                        … und {missingItems.length - 10} weitere
-                      </Typography>
-                    </li>
-                  )}
-                </Box>
+              <Alert
+                severity="warning"
+                action={
+                  <Button color="inherit" size="small" onClick={() => setMissingItemsDialogOpen(true)}>
+                    Liste anzeigen
+                  </Button>
+                }
+              >
+                {missingItems.length} Artikel aus dem Bestand noch nicht gescannt.
               </Alert>
             </Box>
           )}
@@ -2319,6 +2376,14 @@ const InventoryPage = () => {
         confirmColor="error"
         onConfirm={() => { pendingAction(); setConfirmOpen(false); }}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <MissingItemsDialog
+        open={missingItemsDialogOpen}
+        onClose={() => setMissingItemsDialogOpen(false)}
+        title={`Noch nicht erfasste Artikel (${missingItems.length})`}
+        items={missingItemRows}
+        exportName={user?.displayName || user?.username || 'inventur'}
       />
     </Stack>
   );

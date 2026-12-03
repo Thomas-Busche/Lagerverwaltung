@@ -5,7 +5,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
-## [Unreleased] · Inventur: erfassender Benutzer
+## [Unreleased] · Inventur: erfassender Benutzer, Buchung pro Mitarbeiter
 
 ### Neue Funktion
 - **Inventur:** Jede neu erfasste Position speichert jetzt, welcher Benutzer sie erfasst hat. In „Erfasste Positionen" sehen Benutzer mit Inventur-Verwaltungsrecht (keine Techniker) die Spalte **Erfasst von** und können über den Schalter **Nach Benutzer gruppieren** die Positionen pro Benutzer anzeigen. Positionen, die vor diesem Update erfasst wurden, erscheinen als „Unbekannt". Beim Korrigieren einer Menge wird der korrigierende Benutzer eingetragen.
@@ -14,6 +14,17 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ### Änderung
 - **Inventur-Export pro Benutzer:** Das Feld „Fahrzeug für Export" heißt jetzt **Benutzer für Export** und listet die Benutzer, denen die Inventur zugeordnet ist (bei Inventuren ohne Zuordnung alle Benutzer der Niederlassung mit Fahrzeug oder Lager). Der Export enthält dann genau die Positionen dieses Benutzers: sein Fahrzeug und/oder seine Lager inklusive aller Unter-Lagerorte. Ohne Auswahl wird wie bisher alles exportiert. Techniker exportieren weiterhin nur ihr eigenes Fahrzeug.
+- **Inventur pro Mitarbeiter prüfen und buchen:** Manager sehen in der laufenden Inventur den Bereich **Status pro Mitarbeiter** (Fahrzeug und/oder Lager je Benutzer, gleiche Benutzerauswahl wie beim Export). Pro Mitarbeiter gibt es **Prüfen & buchen** (zeigt die noch offenen Differenzen und bucht sie sofort), **Fehlende Artikel** und **Freigeben** (Mitarbeiter darf weiterzählen). So kann ein fertiger Mitarbeiter gebucht werden, während andere noch zählen. „Finalisieren & buchen" bucht am Ende nur noch, was noch nicht gebucht ist.
+- **Lager-Mitarbeiter reichen einzeln ein:** Benutzer ohne Fahrzeug mit zugeordnetem Lager reichen mit „Fertig (zur Prüfung)" nur noch ihren eigenen Lagerbereich ein, statt die ganze Inventur für alle zu sperren. Danach können sie bis zur Freigabe keine Lager-Positionen mehr ändern.
+- **Fehlende Artikel als Liste:** Ein Klick auf „X fehlen" öffnet die vollständige Liste der noch nicht erfassten Artikel mit Lagerort, Artikelnummer, Bezeichnung, Hersteller, Warengruppe und Bestand, mit Suche und CSV-Export. Beim Einreichen erscheint statt der ersten 10 Artikel ein Hinweis mit „Liste anzeigen". Nicht gezählte Artikel werden beim Buchen nicht verändert.
+
+### Fehlerbehebung
+- **Keine Doppelbuchungen mehr:** Alle Inventur-Buchungen (pro Mitarbeiter, pro Fahrzeug, beim Einreichen und beim Finalisieren) buchen jetzt nur die Änderung seit der letzten Buchung je Position und laufen in einer Transaktion. Vorher konnte „Einreichen & buchen" der ganzen Inventur bereits einzeln gebuchte Fahrzeuge erneut buchen, und nach „Freigeben" eines gebuchten Fahrzeugs konnte die nächste Buchung die vorherige wieder umkehren.
+
+### Technik
+- Neue Tabelle `inventory_user_status` (Migration `CreateInventoryUserStatus`), gespeichert wird nur die Benutzer-ID.
+- Neue Routen: `GET /inventory/sessions/:id/user-statuses`, `PATCH .../users/:userId/book` und `PATCH .../users/:userId/reopen` (nur Manager) sowie `GET .../users/:userId/review` (Manager für alle, andere nur für sich selbst). Buchen und Freigeben werden im Systemprotokoll festgehalten.
+- Differenzen liefern zusätzlich `openDelta` (noch nicht gebuchter Anteil). Tests für die Delta-Buchung.
 
 ---
 
