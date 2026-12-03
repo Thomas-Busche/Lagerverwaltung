@@ -4,7 +4,7 @@ import { Injectable, NotFoundException, ConflictException, BadRequestException, 
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, In, IsNull, Repository } from "typeorm";
+import { DataSource, EntityManager, In, IsNull, Repository } from "typeorm";
 
 import { ItemsService } from "../items/items.service";
 import { LogLevel, LogCategory } from "../logging/entities/system-log.entity";
@@ -23,6 +23,7 @@ import { SubmitInventoryDto } from "./dto/submit-inventory.dto";
 import { InventoryLine } from "./entities/inventory-line.entity";
 import { InventorySession, InventorySessionStatus } from "./entities/inventory-session.entity";
 import { InventoryVehicleStatus, InventoryVehicleStatusState } from "./entities/inventory-vehicle-status.entity";
+import { InventoryBookingService } from "./inventory-booking.service";
 
 /** Minimaler Ausschnitt des angemeldeten Benutzers, der für Sichtbarkeits-/Rollenprüfungen benötigt wird. */
 export interface InventoryUserContext {
@@ -44,6 +45,8 @@ export type InventoryDifference = {
   countedQuantity: number;
   expectedQuantity: number;
   delta: number;
+  /** Part of delta that is not yet booked to stock (delta minus bookedDelta). */
+  openDelta: number;
 };
 
 @Injectable()
@@ -63,6 +66,7 @@ export class InventoryService {
     private readonly usersRepository: Repository<User>,
     private readonly itemsService: ItemsService,
     private readonly stockService: StockService,
+    private readonly bookingService: InventoryBookingService,
     private readonly vehiclesService: VehiclesService,
     private readonly loggingService: LoggingService,
     private readonly configService: ConfigService,
@@ -173,9 +177,10 @@ export class InventoryService {
           countedQuantity: line.countedQuantity,
           expectedQuantity: line.expectedQuantity,
           delta,
+          openDelta: InventoryBookingService.openDelta(line),
         } as InventoryDifference;
       })
-      .filter((diff) => diff.delta !== 0);
+      .filter((diff) => diff.delta !== 0 || diff.openDelta !== 0);
 
     // Filter: Techniker sieht nur Differenzen seines Fahrzeugs
     if (isTechnician && technicianVehicleId) {
@@ -453,45 +458,14 @@ export class InventoryService {
       let deltaSum = 0;
 
       if (applyAdjustments) {
-        const differenceResult = await this.getSessionDifferences(sessionId, userContext, targetVehicleId);
-        differenceCount = differenceResult.differences.length;
-        deltaSum = differenceResult.totals.deltaSum;
-        const hasDifferences = differenceCount > 0;
-
-        if (hasDifferences) {
-          // Delta-Buchungen: Nur die ÄNDERUNG seit der letzten Buchung buchen
-          const lines = await this.linesRepository.find({
-            where: { session: { id: sessionId }, vehicle: { id: targetVehicleId } },
-            relations: ['item', 'vehicle'],
-          });
-
-          for (const diff of differenceResult.differences) {
-            const line = lines.find((l) => l.id === diff.lineId);
-            if (!line) continue;
-
-            const currentDelta = diff.delta; // Aktuelle Differenz
-            const bookedDelta = line.bookedDelta ?? 0; // Bereits gebuchte Differenz (0 wenn noch nicht gebucht)
-            const deltaToBook = currentDelta - bookedDelta; // Nur die ÄNDERUNG buchen
-
-            if (deltaToBook !== 0) {
-              const quantity = Math.abs(deltaToBook);
-              const type = deltaToBook > 0 ? "CHECKIN" : "CHECKOUT";
-
-              await this.stockService.recordMovement({
-                itemId: diff.itemId,
-                vehicleId: diff.vehicleId!,
-                type,
-                quantity,
-                occurredAt: new Date().toISOString(),
-                note: `Inventur ${session.name}: Delta ${deltaToBook > 0 ? "+" : ""}${deltaToBook} (vorher: ${bookedDelta}, neu: ${currentDelta})`,
-                source: `inventory:${session.id}:${line.id}`,
-              });
-
-              // Aktualisiere die gebuchte Differenz in der Line
-              line.bookedDelta = currentDelta;
-              await this.linesRepository.save(line);
-            }
-          }
+        const bookingResult = await this.dataSource.transaction(async (manager) => {
+          await this.lockSession(manager, sessionId);
+          const lines = await this.loadLinesForBooking(manager, sessionId, { vehicleId: targetVehicleId });
+          return this.bookingService.bookOpenDeltas(manager, lines, sessionId, session.name);
+        });
+        differenceCount = bookingResult.bookedLineCount;
+        deltaSum = bookingResult.bookedDeltaSum;
+        if (bookingResult.bookedLineCount > 0) {
           differencesApplied = true;
           vehicleStatus.adjustmentsApplied = true;
         }
@@ -552,34 +526,12 @@ export class InventoryService {
           return; // bereits verarbeitet – stille Idempotenz
         }
 
-        const differenceResult = await this.getSessionDifferences(sessionId);
-        differenceCount = differenceResult.differences.length;
-        deltaSum = differenceResult.totals.deltaSum;
+        const lines = await this.loadLinesForBooking(manager, sessionId);
+        const bookingResult = await this.bookingService.bookOpenDeltas(manager, lines, sessionId, session.name);
+        differenceCount = bookingResult.bookedLineCount;
+        deltaSum = bookingResult.bookedDeltaSum;
 
         if (differenceCount > 0) {
-          const unbuchbar = differenceResult.differences.some((diff) => !diff.vehicleId && !diff.locationId);
-          if (unbuchbar) {
-            throw new BadRequestException(
-              "Differenzen ohne Fahrzeug und ohne Lagerort können nicht automatisch gebucht werden.",
-            );
-          }
-
-          for (const diff of differenceResult.differences) {
-            const quantity = Math.abs(diff.delta);
-            const type = diff.delta > 0 ? "CHECKIN" : "CHECKOUT";
-
-            await this.stockService.recordMovement({
-              itemId: diff.itemId,
-              vehicleId: diff.vehicleId ?? undefined,
-              locationId: diff.locationId ?? undefined,
-              type,
-              quantity,
-              occurredAt: new Date().toISOString(),
-              note: `Inventur ${session.name}: Delta ${diff.delta > 0 ? "+" : ""}${diff.delta}`,
-              source: `inventory:${session.id}`,
-            });
-          }
-
           differencesApplied = true;
           lockedSession.adjustmentsApplied = true;
           await manager.save(InventorySession, lockedSession);
@@ -731,8 +683,11 @@ export class InventoryService {
     vehicleStatus.submittedAt = null;
     // WICHTIG: adjustmentsApplied NICHT zurücksetzen! Delta-Buchungen merken sich die gebuchten Werte in inventory_lines.bookedDelta
 
+    // The new expected quantity already contains earlier inventory bookings, so the
+    // booked delta restarts at 0; keeping it would reverse those bookings on the next booking.
     for (const line of vehicleLines) {
       line.expectedQuantity = stockByItemId.get(line.item.id) ?? 0;
+      line.bookedDelta = null;
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -793,7 +748,6 @@ export class InventoryService {
     const applyAdjustments = Boolean(dto?.applyAdjustments);
 
     const differenceResult = await this.getSessionDifferences(sessionId);
-    const hasDifferences = differenceResult.differences.length > 0;
 
     // Prüfen, ob alle Fahrzeuge eingereicht sind (per-Fahrzeug-Status)
     const vehicleIdsInSession = Array.from(new Set((session.lines || []).map((l) => l.vehicle?.id).filter(Boolean))) as string[];
@@ -813,15 +767,6 @@ export class InventoryService {
       }
     }
 
-    if (applyAdjustments && hasDifferences) {
-      const unbuchbar = differenceResult.differences.some((diff) => !diff.vehicleId && !diff.locationId);
-      if (unbuchbar) {
-        throw new BadRequestException(
-          "Differenzen ohne Fahrzeug und ohne Lagerort können nicht automatisch gebucht werden.",
-        );
-      }
-    }
-
     // Server-Checksum berechnen
     const serverChecksum = this.calculateSessionChecksum(session);
 
@@ -833,38 +778,16 @@ export class InventoryService {
 
     // Differenz-Buchungen ZUERST — Session wird erst nach erfolgreichen Buchungen
     // auf FINALIZED gesetzt, damit bei Fehler kein inkonsistenter Zustand entsteht.
-    if (applyAdjustments && hasDifferences) {
-      const vehicleStatuses = await this.vehicleStatusRepository.find({
-        where: { session: { id: sessionId } },
-        relations: ["vehicle"],
+    // Delta bookings: lines already booked per user/vehicle only book the change since then.
+    // Sessions booked completely before delta tracking existed (adjustmentsApplied) are not booked again.
+    let bookedLineCount = 0;
+    if (applyAdjustments && !session.adjustmentsApplied) {
+      const bookingResult = await this.dataSource.transaction(async (manager) => {
+        await this.lockSession(manager, sessionId);
+        const lines = await this.loadLinesForBooking(manager, sessionId);
+        return this.bookingService.bookOpenDeltas(manager, lines, sessionId, session.name);
       });
-
-      for (const diff of differenceResult.differences) {
-        const vs = vehicleStatuses.find((v) => v.vehicle?.id === diff.vehicleId);
-        if (vs?.adjustmentsApplied) {
-          continue;
-        }
-
-        const quantity = Math.abs(diff.delta);
-        const type = diff.delta > 0 ? "CHECKIN" : "CHECKOUT";
-
-        await this.stockService.recordMovement({
-          itemId: diff.itemId,
-          vehicleId: diff.vehicleId ?? undefined,
-          locationId: diff.locationId ?? undefined,
-          type,
-          quantity,
-          occurredAt: new Date().toISOString(),
-          note: `Inventur ${session.name}: Delta ${diff.delta > 0 ? "+" : ""}${diff.delta}`,
-          source: `inventory:${session.id}`,
-        });
-
-        if (vs) {
-          vs.adjustmentsApplied = true;
-          await this.vehicleStatusRepository.save(vs);
-        }
-      }
-
+      bookedLineCount = bookingResult.bookedLineCount;
       session.adjustmentsApplied = true;
     }
 
@@ -894,7 +817,7 @@ export class InventoryService {
         serverChecksum,
         checksumMatch,
         applyAdjustments,
-        differencesApplied: applyAdjustments && hasDifferences,
+        differencesApplied: bookedLineCount > 0,
         differenceCount: differenceResult.differences.length,
         deltaSum: differenceResult.totals.deltaSum,
       }),
@@ -902,6 +825,37 @@ export class InventoryService {
     );
 
     return saved;
+  }
+
+  /** Serializes bookings of one session (SELECT ... FOR UPDATE) to prevent double bookings. */
+  async lockSession(manager: EntityManager, sessionId: string): Promise<InventorySession> {
+    const session = await manager.findOne(InventorySession, {
+      where: { id: sessionId },
+      lock: { mode: "pessimistic_write" },
+    });
+    if (!session) {
+      throw new NotFoundException("Inventur-Session nicht gefunden");
+    }
+    return session;
+  }
+
+  /** Lines with the relations needed for booking, read inside the booking transaction. */
+  async loadLinesForBooking(
+    manager: EntityManager,
+    sessionId: string,
+    filter?: { vehicleId?: string; lineIds?: string[] },
+  ): Promise<InventoryLine[]> {
+    if (filter?.lineIds && filter.lineIds.length === 0) {
+      return [];
+    }
+    return manager.find(InventoryLine, {
+      where: {
+        session: { id: sessionId },
+        ...(filter?.vehicleId ? { vehicle: { id: filter.vehicleId } } : {}),
+        ...(filter?.lineIds ? { id: In(filter.lineIds) } : {}),
+      },
+      relations: ["item", "item.storageLocation", "vehicle", "location"],
+    });
   }
 
   /**

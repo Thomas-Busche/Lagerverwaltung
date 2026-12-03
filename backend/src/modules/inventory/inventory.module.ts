@@ -14,15 +14,18 @@ import { VehiclesModule } from "../vehicles/vehicles.module";
 
 import { InventoryLine } from "./entities/inventory-line.entity";
 import { InventorySession } from "./entities/inventory-session.entity";
+import { InventoryUserStatus } from "./entities/inventory-user-status.entity";
 import { InventoryVehicleStatus } from "./entities/inventory-vehicle-status.entity";
+import { InventoryBookingService } from "./inventory-booking.service";
 import { InventoryTemplateService } from "./inventory-template.service";
+import { InventoryUserScopeService } from "./inventory-user-scope.service";
 import { InventoryController } from "./inventory.controller";
 import { InventoryService } from "./inventory.service";
 
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([InventorySession, InventoryLine, InventoryVehicleStatus, StockLevel, SystemConfig, User]),
+    TypeOrmModule.forFeature([InventorySession, InventoryLine, InventoryVehicleStatus, InventoryUserStatus, StockLevel, SystemConfig, User]),
     ItemsModule,
     LocationsModule,
     VehiclesModule,
@@ -32,6 +35,6 @@ import { InventoryService } from "./inventory.service";
     LoggingModule,
   ],
   controllers: [InventoryController],
-  providers: [InventoryService, InventoryTemplateService],
+  providers: [InventoryService, InventoryTemplateService, InventoryBookingService, InventoryUserScopeService],
 })
 export class InventoryModule {}
