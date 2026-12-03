@@ -36,6 +36,10 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 ### Fehlerbehebung: Techniker zählen nur ihr Fahrzeug
 - Techniker, denen zusätzlich ein Lager (z. B. Teilelager) zugeordnet ist, damit sie dort Teile entnehmen können, hatten dieses Lager auch als Inventurbereich. In „Status pro Mitarbeiter“ standen sie deshalb mit allen Teilelager-Positionen, und „Prüfen & buchen“ hätte das Teilelager mitgebucht. Der Inventurbereich eines Technikers ist jetzt nur sein Fahrzeug, auch bei Fehlliste, Export, Sichtbarkeit und Einreichen. Die Lagerzuordnung für Entnahmen bleibt unverändert.
 
+### Änderung: Status pro Mitarbeiter
+- Statt „Zählt noch“ zeigt der Status jetzt **Nicht gestartet** (noch keine Position erfasst) bzw. **Läuft** (mindestens eine Position erfasst). „Eingereicht“ und „Gebucht“ bleiben unverändert.
+- **Dashboard:** Die Kachel **Offene Inventuren** ist anklickbar und öffnet direkt die Inventur (Desktop und App, für Benutzer mit Inventur-Recht).
+
 ---
 
 ## [4.9.1] – 2026-11-10 · Dashboard-Hinweis öffnet direkt „Offen" bei den Bestellungen
