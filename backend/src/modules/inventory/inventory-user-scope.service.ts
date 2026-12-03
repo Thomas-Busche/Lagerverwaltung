@@ -91,6 +91,25 @@ export class InventoryUserScopeService {
     return this.filterLinesInScope(session.lines ?? [], scope);
   }
 
+  /**
+   * Lines a requester may see: managers see everything; users with a vehicle and/or warehouse
+   * only their own scope plus the lines they recorded themselves. Users without any assignment
+   * keep seeing all lines (no scope to restrict to).
+   */
+  async getVisibleLines(session: InventorySession, requester: InventoryRequester): Promise<InventoryLine[]> {
+    const lines = session.lines ?? [];
+    if (requester.role === "MANAGER") {
+      return lines;
+    }
+    const user = await this.usersService.findOneById(requester.id);
+    if (!user || (!user.vehicleId && !(user.locations?.length ?? 0))) {
+      return lines;
+    }
+    const scope = await this.buildScope(user, session.branchId);
+    const scopeLineIds = new Set(this.filterLinesInScope(lines, scope).map((line) => line.id));
+    return lines.filter((line) => scopeLineIds.has(line.id) || line.countedByUserId === requester.id);
+  }
+
   /** Manager overview: one row per user who takes part in the session. */
   async getUserStatuses(sessionId: string, branchId: string | null): Promise<InventoryUserScopeStatusDto[]> {
     const session = await this.loadSession(sessionId, branchId);

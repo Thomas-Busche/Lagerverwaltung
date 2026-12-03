@@ -30,6 +30,9 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - Wird ein bereits gezählter Artikel erneut gescannt (z. B. liegt er im Fahrzeug und in der Tasche), zeigt der Mengen-Dialog „Dieser Artikel wurde bereits gezählt: X Stk.“ und bietet **Dazuzählen** (bisherige Menge + neue Menge, auch per Enter) und **Ersetzen** (zum Korrigieren). Das Feld ist dabei leer statt mit der alten Menge vorausgefüllt, und die Summe wird vorab angezeigt. Bisher hat eine neue Eingabe die vorhandene Menge immer ersetzt.
 - Das gilt jetzt auch am Desktop: Ist der im Feld „Artikel“ gewählte Artikel schon gezählt, steht darunter „Dieser Artikel wurde bereits gezählt: X Stk.“, und „Position erfassen“ öffnet denselben Dialog mit **Dazuzählen** und **Ersetzen** statt still zu ersetzen. Das Feld „Artikelnummer manuell“ übernimmt per Enter (z. B. für Handscanner am PC).
 
+### Fehlerbehebung: Inventur-Positionen pro Bereich
+- Lager-Mitarbeiter (und Techniker) sehen in einer gemeinsamen Inventur nur noch die Positionen ihres eigenen Bereichs (zugeordnetes Fahrzeug und/oder Lager inkl. Unter-Lagerorte) sowie Positionen, die sie selbst erfasst haben. Vorher sah z. B. das Tonerlager auch alle Positionen des Teilelagers, und „X erfasst / Y fehlen“ war dadurch falsch. Das gilt auch für Differenzen und Export. Manager sehen weiterhin alles. Benutzer ohne Fahrzeug und ohne Lager sehen wie bisher alle Positionen.
+
 ---
 
 ## [4.9.1] – 2026-11-10 · Dashboard-Hinweis öffnet direkt „Offen" bei den Bestellungen

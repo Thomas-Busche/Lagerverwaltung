@@ -151,7 +151,12 @@ export class InventoryService {
     });
   }
 
-  async getSessionDifferences(sessionId: string, userContext?: InventoryUserContext, vehicleIdFilter?: string) {
+  async getSessionDifferences(
+    sessionId: string,
+    userContext?: InventoryUserContext,
+    vehicleIdFilter?: string,
+    lineIdFilter?: Set<string>,
+  ) {
     const session = await this.findSessionById(sessionId, userContext?.branchId);
     if (!session) {
       throw new NotFoundException("Inventur-Session nicht gefunden");
@@ -190,6 +195,11 @@ export class InventoryService {
     // Optionaler expliziter Fahrzeug-Filter (z. B. bei Teil-Submit)
     if (vehicleIdFilter) {
       allDifferences = allDifferences.filter((diff) => diff.vehicleId === vehicleIdFilter);
+    }
+
+    // Optional: only lines the requester may see (own vehicle/warehouse)
+    if (lineIdFilter) {
+      allDifferences = allDifferences.filter((diff) => lineIdFilter.has(diff.lineId));
     }
 
     const totals = allDifferences.reduce(
