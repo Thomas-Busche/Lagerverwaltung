@@ -485,8 +485,10 @@ const InventoryPage = () => {
     void loadSessions();
     if (items.length < 1000) void forceLoadItems({ limit: 200000 });
     if (vehicles.length === 0) void loadVehicles();
-    if (users.length === 0) void loadUsers();
-  }, [loadSessions, forceLoadItems, loadVehicles, loadUsers, items.length, vehicles.length, users.length]);
+    // The user list (assignment, export and status per user) is only used by managers;
+    // /users is restricted to the MANAGER role, other roles would just log a 403.
+    if (isManager && users.length === 0) void loadUsers();
+  }, [loadSessions, forceLoadItems, loadVehicles, loadUsers, items.length, vehicles.length, users.length, isManager]);
 
   useEffect(() => {
     if (selectedVehicle?.id) {

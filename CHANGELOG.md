@@ -40,6 +40,10 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - Statt „Zählt noch“ zeigt der Status jetzt **Nicht gestartet** (noch keine Position erfasst) bzw. **Läuft** (mindestens eine Position erfasst). „Eingereicht“ und „Gebucht“ bleiben unverändert.
 - **Dashboard:** Die Kachel **Offene Inventuren** ist anklickbar und öffnet direkt die Inventur (Desktop und App, für Benutzer mit Inventur-Recht).
 
+### Fehlerbehebung: Fehlermeldungen im Systemprotokoll
+- **Fehlbestände (`/stock/shortages`):** Der Hintergrund-Abgleich der Nachfüll-Anforderungen lief für alle Fehlbestände gleichzeitig (je eine Transaktion) und konnte die Datenbankverbindungen kurzzeitig auslasten, sodass andere Anfragen nach 6 Sekunden abbrachen. Er läuft jetzt nacheinander und nie doppelt.
+- **Inventur:** Die Seite lädt die Benutzerliste nur noch für Manager. Andere Rollen haben kein Recht auf `/users`, das erzeugte bisher bei jedem Öffnen einen 403-Eintrag.
+
 ---
 
 ## [4.9.1] – 2026-11-10 · Dashboard-Hinweis öffnet direkt „Offen" bei den Bestellungen
