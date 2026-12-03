@@ -368,11 +368,7 @@ const InventoryPage = () => {
       ) ?? null;
       setAlreadyScannedLine(existing);
 
-      // Bereits erfasst: Feld mit aktuellem Wert vorausfüllen (Korrektur-Modus)
-      if (existing) {
-        setQuantityInput(String(existing.countedQuantity));
-      }
-
+      // Bereits erfasst: Feld bleibt leer, der Benutzer wählt "Dazuzählen" oder "Ersetzen"
       setQuantityDialogOpen(true);
       return expected;
     },
@@ -1179,6 +1175,12 @@ const InventoryPage = () => {
     const expected = pendingExpected ?? resolveExpectedQuantity(pendingItem);
     const normalized = quantityInput.trim();
 
+    const isAdding = mode === 'add' && !!alreadyScannedLine;
+    if (isAdding && normalized === "") {
+      setQuantityError("Bitte die zusätzlich gezählte Menge eingeben.");
+      return;
+    }
+
     // Leere Eingabe: bereits erfasst → aktuellen Wert behalten; neu → Systemwert übernehmen
     const fallback = alreadyScannedLine ? alreadyScannedLine.countedQuantity : expected;
     const enteredValue = normalized === "" ? fallback : Number.parseInt(normalized, 10);
@@ -1187,9 +1189,12 @@ const InventoryPage = () => {
       return;
     }
 
+    // Item stored in several places (e.g. vehicle and bag): add the new count to the existing one
+    const countedValue = isAdding ? alreadyScannedLine.countedQuantity + enteredValue : enteredValue;
+
     await submitInventoryLine({
       item: pendingItem,
-      counted: enteredValue,
+      counted: countedValue,
       expected,
       vehicle: selectedVehicle ?? defaultVehicle ?? undefined,
     });
@@ -2054,7 +2059,10 @@ const InventoryPage = () => {
 
             {alreadyScannedLine && (
               <Alert severity="warning" sx={{ py: 0.5 }}>
-                Bereits erfasst: <strong>{alreadyScannedLine.countedQuantity}</strong> Stk. — Eingabe ersetzt den vorhandenen Wert.
+                Dieser Artikel wurde bereits gezählt: <strong>{alreadyScannedLine.countedQuantity}</strong> Stk.
+                <br />
+                Liegt er noch an einem anderen Ort? Menge eingeben und <strong>Dazuzählen</strong>. Zum Korrigieren{' '}
+                <strong>Ersetzen</strong>.
               </Alert>
             )}
 
@@ -2080,7 +2088,6 @@ const InventoryPage = () => {
             </Box>
             <TextField
               autoFocus
-              label="Gezählte Menge"
               type="number"
               value={quantityInput}
               onChange={(e: any) => {
@@ -2091,12 +2098,19 @@ const InventoryPage = () => {
               }}
               onKeyDown={(e: any) => {
                 if (e.key === "Enter") {
-                  void handleQuantityConfirm();
+                  void handleQuantityConfirm(alreadyScannedLine ? 'add' : 'replace');
                 }
               }}
               inputProps={{ min: 0, inputMode: "numeric" }}
               fullWidth
-              helperText={alreadyScannedLine ? "Leer lassen = aktuellen Wert beibehalten" : "Leer lassen = erwartete Menge übernehmen"}
+              label={alreadyScannedLine ? "Weitere gezählte Menge" : "Gezählte Menge"}
+              helperText={
+                alreadyScannedLine
+                  ? /^\d+$/.test(quantityInput.trim())
+                    ? `Dazuzählen: ${alreadyScannedLine.countedQuantity} + ${Number.parseInt(quantityInput.trim(), 10)} = ${alreadyScannedLine.countedQuantity + Number.parseInt(quantityInput.trim(), 10)} · Ersetzen: ${Number.parseInt(quantityInput.trim(), 10)}`
+                    : "Enter = Dazuzählen"
+                  : "Leer lassen = erwartete Menge übernehmen"
+              }
             />
             {quantityError && (
               <Alert severity="warning">{quantityError}</Alert>
@@ -2105,13 +2119,32 @@ const InventoryPage = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleQuantityDialogClose}>Abbrechen</Button>
-          <Button
-            variant="contained"
-            onClick={() => handleQuantityConfirm('replace')}
-            disabled={isLoading}
-          >
-            {alreadyScannedLine ? "Korrigieren" : "Übernehmen"}
-          </Button>
+          {alreadyScannedLine ? (
+            <>
+              <Button
+                variant="outlined"
+                onClick={() => void handleQuantityConfirm('replace')}
+                disabled={isLoading || quantityInput.trim() === ""}
+              >
+                Ersetzen
+              </Button>
+              <Button
+                variant="contained"
+                onClick={() => void handleQuantityConfirm('add')}
+                disabled={isLoading}
+              >
+                Dazuzählen
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="contained"
+              onClick={() => void handleQuantityConfirm('replace')}
+              disabled={isLoading}
+            >
+              Übernehmen
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
 
