@@ -92,46 +92,61 @@ const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
 const SECTIONS: HelpSection[] = [
   {
+    id: "erste-schritte",
+    title: "Erste Schritte: Anmelden, Bildschirm, Handy",
+    icon: <CheckCircleOutline />,
+    roles: ["MANAGER", "WAREHOUSE", "TECHNICIAN"],
+    keywords: ["anmelden", "login", "passwort", "vergessen", "2fa", "authenticator", "menü", "kopfzeile", "handy", "app", "installieren", "scannen", "kamera", "offline", "abmelden"],
+    content: (
+      <Box>
+        <SectionTitle>Anmelden</SectionTitle>
+        <List dense disablePadding>
+          <Step>Adresse im Browser öffnen, <strong>Benutzername</strong> und <strong>Passwort</strong> eingeben, <strong>Anmelden</strong>.</Step>
+          <Step>Ist die Zwei-Faktor-Anmeldung an: den 6-stelligen Code aus der Authenticator-App eingeben und <strong>Bestätigen</strong>.</Step>
+          <Step><strong>Passwort vergessen?</strong> → E-Mail-Adresse eingeben → Link in der E-Mail öffnen → neues Passwort setzen (mind. 12 Zeichen mit Großbuchstabe, Zahl und Sonderzeichen; die letzten 5 Passwörter sind gesperrt).</Step>
+          <Step>Abmelden: oben rechts <strong>Benutzersymbol</strong> → <strong>Abmelden</strong>.</Step>
+        </List>
+        <Warn>Nach 10 falschen Passwörtern ist das Konto 15 Minuten gesperrt.</Warn>
+        <SectionTitle>Zwei-Faktor-Anmeldung einrichten</SectionTitle>
+        <List dense disablePadding>
+          <Step>Authenticator-App aufs Handy laden (z. B. Google Authenticator, Microsoft Authenticator, Aegis).</Step>
+          <Step>Benutzersymbol → <strong>Konto-Sicherheit</strong> → <strong>Weiter</strong> → QR-Code mit der App scannen → Code eingeben → <strong>Bestätigen &amp; aktivieren</strong>.</Step>
+        </List>
+        <SectionTitle>Der Bildschirm</SectionTitle>
+        <List dense disablePadding>
+          <Step><strong>☰</strong> oben links öffnet das Menü. Es zeigt nur Seiten, für die du ein Recht hast.</Step>
+          <Step>In der Kopfzeile: deine <strong>Schnellzugriff-Buttons</strong>, Farbschema, Hell/Dunkel, <strong>Glocke</strong> (Benachrichtigungen) und das <strong>Benutzersymbol</strong>.</Step>
+          <Step>Jede geöffnete Seite bekommt oben einen <strong>Reiter</strong>. So wechselst du ohne Datenverlust zwischen Seiten; mit × schließen.</Step>
+        </List>
+        <SectionTitle>Am Handy</SectionTitle>
+        <List dense disablePadding>
+          <Step>Als App installieren: Android → <strong>Als App installieren</strong> bzw. Menü ⋮ → „App installieren“; iPhone → Teilen → „Zum Home-Bildschirm“.</Step>
+          <Step>Scannen: ins Feld tippen und mit dem Handscanner scannen, oder das Kamera-Symbol tippen und Kamerazugriff erlauben. Gefunden wird über Artikelnummer, QR-Code oder „Weitere Codes“.</Step>
+          <Step>Ohne Netz erscheint oben <strong>Offline</strong>. Buchungen in „Mein Fahrzeug“ werden gespeichert und später automatisch übertragen.</Step>
+        </List>
+        <Tip>Fehlt dir ein Menüpunkt oder Knopf, fehlt das Recht dazu. Der Administrator kann es freischalten.</Tip>
+      </Box>
+    ),
+  },
+  {
     id: "rollen",
     title: "Rollen & Berechtigungen",
     icon: <AdminPanelSettings />,
     roles: ["MANAGER", "WAREHOUSE", "TECHNICIAN"],
-    keywords: ["rollen", "berechtigungen", "rechte", "manager", "lager", "techniker", "zugriff"],
+    keywords: ["rollen", "berechtigungen", "rechte", "manager", "lager", "techniker", "zugriff", "super-admin"],
     content: (
       <Box>
         <Typography variant="body2" gutterBottom>
-          Jeder Benutzer hat eine Rolle, die bestimmt, welche Bereiche er sehen und bearbeiten darf.
+          Jeder Benutzer hat eine Rolle. Sie bestimmt, welche Seiten und Knöpfe er sieht. Außerdem gehört jeder zu einer Niederlassung und sieht nur deren Daten.
         </Typography>
-        <Stack spacing={1.5} sx={{ mt: 2 }}>
-          <Paper variant="outlined" sx={{ p: 1.5 }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-              <AdminPanelSettings color="primary" fontSize="small" />
-              <Typography variant="subtitle2" fontWeight={700}>Administrator (MANAGER)</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              Vollzugriff auf alle Funktionen: Artikel, Bestellungen, Berichte, Einstellungen, Benutzerverwaltung, Backup, Niederlassungen. Kann Rollen vergeben und Systemeinstellungen ändern.
-            </Typography>
-          </Paper>
-          <Paper variant="outlined" sx={{ p: 1.5 }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-              <Inventory2 color="secondary" fontSize="small" />
-              <Typography variant="subtitle2" fontWeight={700}>Lager-Mitarbeiter (WAREHOUSE)</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              Zugriff auf Lageroperationen: Artikel, Schnellbuchung, Lagerorte, Lieferanten, Bestellungen, Fahrzeugbestände. Kann die Benutzerliste einsehen (nicht bearbeiten), aber keine Systemeinstellungen ändern.
-            </Typography>
-          </Paper>
-          <Paper variant="outlined" sx={{ p: 1.5 }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-              <Build color="success" fontSize="small" />
-              <Typography variant="subtitle2" fontWeight={700}>Techniker (TECHNICIAN)</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              Zugriff auf das eigene Fahrzeug, Inventur-Ausführung und Artikelübersicht. Scanner für Buchungen. Offline-Modus verfügbar.
-            </Typography>
-          </Paper>
-        </Stack>
-        <Tip>Feingranulare Berechtigungen: im Bereich „Benutzer & Fahrzeuge" im Tab „Rollenrechte-Matrix" pro Rolle einzelne Rechte an-/abschalten. Im Tab „Benutzer-Overrides" lassen sich zusätzlich einzelne Benutzer abweichend von ihrer Rolle freischalten oder einschränken.</Tip>
+        <List dense disablePadding>
+          <Step><strong>Administrator (MANAGER):</strong> alles in seiner Niederlassung – Artikel, Bestellungen, Berichte, Benutzer, Einstellungen. Bucht die Inventur.</Step>
+          <Step><strong>Super-Administrator:</strong> Administrator ohne eigene Niederlassung. Sieht alle Niederlassungen, legt Niederlassungen an, macht Datensicherungen und Updates.</Step>
+          <Step><strong>Lager (WAREHOUSE):</strong> Schnellbuchung, Artikel, Lagerorte, Lieferanten, Bestellungen, Wareneingang, Fahrzeugbestände, Inventur im eigenen Lager.</Step>
+          <Step><strong>Techniker (TECHNICIAN):</strong> Mein Fahrzeug, Artikel ansehen/anlegen, Inventur des eigenen Fahrzeugs, Offline-Arbeit.</Step>
+          <Step><strong>Eigene Rollen</strong> (z. B. „Verwaltung“) legt der Administrator unter „Benutzer &amp; Fahrzeuge → Rollen verwalten“ an.</Step>
+        </List>
+        <Tip>Rechte pro Rolle: „Rollenrechte-Matrix“. Abweichungen für einzelne Personen: „Benutzer-Overrides“ (beides unter „Benutzer &amp; Fahrzeuge“).</Tip>
       </Box>
     ),
   },
@@ -139,20 +154,27 @@ const SECTIONS: HelpSection[] = [
     id: "dashboard",
     title: "Dashboard",
     icon: <Dashboard />,
-    roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["dashboard", "übersicht", "startseite", "kennzahlen", "statistiken", "bestand"],
+    roles: ["MANAGER", "WAREHOUSE", "TECHNICIAN"],
+    keywords: ["dashboard", "übersicht", "startseite", "kennzahlen", "anforderungen", "überfällig", "schnellzugriff", "anpassen"],
     content: (
       <Box>
         <Typography variant="body2" gutterBottom>
-          Das Dashboard gibt einen schnellen Überblick über den aktuellen Lagerzustand.
+          Die Startseite zeigt, was gerade wichtig ist.
         </Typography>
-        <SectionTitle>Anzeigebereiche</SectionTitle>
+        <SectionTitle>Bereiche</SectionTitle>
         <List dense disablePadding>
-          <Step><strong>Kennzahlen-Karten:</strong> „Artikel gesamt“ und „Offene Inventuren“ (ein Klick öffnet die laufende Inventur).</Step>
-          <Step><strong>Offene Anforderungen (Lager):</strong> Zeigt, welche Techniker welche Artikel im Fahrzeug benötigen (Fehlmenge). Nach Techniker filterbar. Menge eintragen und „Bereitstellen" (einzeln oder „Alles") markiert die Anforderung als vom Lager erledigt – der Techniker sieht das dann in „Mein Fahrzeug" und kann es einbuchen.</Step>
-          <Step><strong>Letzte Buchungen:</strong> Die jüngsten Ein- und Ausbuchungen auf einen Blick.</Step>
+          <Step><strong>Artikel gesamt</strong> und <strong>Offene Inventuren</strong> – ein Klick auf „Offene Inventuren“ öffnet die laufende Inventur.</Step>
+          <Step><strong>Offene Anforderungen (Lager):</strong> Teile, die auf Technikerfahrzeugen fehlen. Menge eintragen und <strong>Bereitstellen</strong> oder <strong>Alles</strong>; <strong>Rückgängig</strong> nimmt es zurück.</Step>
+          <Step><strong>Teileübersicht</strong> (Techniker): was auf deinem Fahrzeug fehlt; bereitgestellte Teile nach dem Abholen mit <strong>Erhalten</strong> übernehmen.</Step>
+          <Step><strong>Überfällige Bestellungen:</strong> seit mehr als 30 Tagen (einstellbar) bestellt und nicht komplett geliefert. Klick öffnet Bestellungen → Offen.</Step>
+          <Step><strong>Letzte Buchungen:</strong> die neuesten Ein- und Ausbuchungen.</Step>
         </List>
-        <Tip>Über „Dashboard anpassen" lassen sich die Anzeigebereiche ein-/ausblenden und in der Reihenfolge anpassen.</Tip>
+        <SectionTitle>Anpassen</SectionTitle>
+        <List dense disablePadding>
+          <Step><strong>Dashboard anpassen</strong> → unter „Widgets anzeigen“ Bereiche ein-/ausschalten, bei „Überfällige Bestellungen“ die Tage einstellen.</Step>
+          <Step>Unter „Schnellzugriff im Header“ Buttons für die Kopfzeile anlegen, getrennt für PC und Handy: <strong>Hinzufügen</strong> → Bezeichnung, Zielseite, Farbe → <strong>Speichern</strong>.</Step>
+        </List>
+        <Tip>Die Einstellungen gelten nur für dich und sind auf allen Geräten gleich.</Tip>
       </Box>
     ),
   },
@@ -161,40 +183,63 @@ const SECTIONS: HelpSection[] = [
     title: "Schnellbuchung",
     icon: <QrCodeScanner />,
     roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["schnellbuchung", "scannen", "barcode", "qr", "einbuchen", "ausbuchen", "buchung", "menge"],
+    keywords: ["schnellbuchung", "scannen", "barcode", "qr", "einbuchen", "ausbuchen", "lagerentnahme", "wareneingang", "übernehmen", "vorgangsnummer", "sofort", "duplikat"],
     content: (
       <Box>
         <Typography variant="body2" gutterBottom>
-          Mit der Schnellbuchung kannst du Artikel blitzschnell per Barcode/QR-Code ein- oder ausbuchen – ideal für den täglichen Lagerbetrieb.
+          Teile im Lager per Scan aus- oder einbuchen. Gebucht wird immer auf den Lagerort des Artikels.
         </Typography>
-        <SectionTitle>Einbuchen (Wareneingang)</SectionTitle>
+        <SectionTitle>Teile ausbuchen – Schritt für Schritt</SectionTitle>
         <List dense disablePadding>
-          <Step>Modus „Einbuchen" oben auswählen.</Step>
-          <Step>Barcode oder QR-Code des Artikels scannen (oder manuell in das Suchfeld eingeben).</Step>
-          <Step>Menge prüfen/anpassen – Standard ist 1.</Step>
-          <Step>„Übernehmen" drücken, um den Artikel zur Buchungsliste hinzuzufügen.</Step>
-          <Step>Alle Buchungen mit „Jetzt buchen" bestätigen und absenden.</Step>
+          <Step><strong>Buchungsart: Lagerentnahme</strong> wählen (Einbuchen = <strong>Wareneingang</strong>).</Step>
+          <Step>Optional die <strong>Vorgangsnummer</strong> (Auftrag/Lieferschein) scannen.</Step>
+          <Step>Bei mehreren Stück zuerst die <strong>Menge</strong> eintragen; nach jedem Scan springt sie auf 1 zurück.</Step>
+          <Step>Artikel scannen – er landet in der Liste. Nochmal scannen erhöht die Menge in derselben Zeile.</Step>
+          <Step>Zum Schluss <strong>Übernehmen</strong>: Erst jetzt wird alles gebucht. <strong>Löschen</strong> verwirft die Liste.</Step>
         </List>
-        <SectionTitle>Ausbuchen (Warenausgang)</SectionTitle>
+        <SectionTitle>Einstellungen auf der Seite</SectionTitle>
         <List dense disablePadding>
-          <Step>Modus „Ausbuchen" oben auswählen.</Step>
-          <Step>Artikel scannen und Menge einstellen.</Step>
-          <Step>Optional: Fahrzeug oder Lagerort für die Buchung angeben.</Step>
-          <Step>Mit „Übernehmen" zur Liste hinzufügen, dann „Jetzt buchen".</Step>
+          <Step><strong>Sofort buchen:</strong> jeder Scan wird sofort gebucht, ohne Liste.</Step>
+          <Step><strong>Workflow:</strong> „Direkt Artikel“ (z. B. Teilelager) oder „Vorgangsnummer → Artikel“ (z. B. Tonerlager). Danach springt der Cursor ins passende Feld.</Step>
+          <Step><strong>Duplikat-Warnung:</strong> meldet bei Lagerentnahmen mit Vorgangsnummer, wenn derselbe Kunde den Artikel in den letzten 1–12 Monaten schon bekam. Blockiert nichts.</Step>
+          <Step><strong>QR-Aktionscodes:</strong> Codes für „Übernehmen“ und „Neue Vorgangsnummer“ ausdrucken und aufhängen – dann ohne Tippen arbeiten.</Step>
         </List>
-        <SectionTitle>Sofortbuchung</SectionTitle>
+        <Tip>Am PC und Handy mit demselben Benutzer ist die Liste auf beiden gleich (Echtzeit-Sync): mit dem Handy scannen, am PC übernehmen.</Tip>
+        <Tip>Lieferungen zu einer Bestellung besser über Bestellungen → Wareneingang buchen, dann wird die Bestellung mit abgehakt.</Tip>
+        <Warn>Vor dem Scannen prüfen, ob die richtige Buchungsart gewählt ist.</Warn>
+      </Box>
+    ),
+  },
+  {
+    id: "my-vehicle",
+    title: "Mein Fahrzeug",
+    icon: <Build />,
+    roles: ["TECHNICIAN"],
+    keywords: ["mein fahrzeug", "techniker", "scanner", "soll", "ist", "ausbuchen", "einbuchen", "bereitgestellt", "vom lager", "entfernen"],
+    content: (
+      <Box>
+        <Typography variant="body2" gutterBottom>
+          Bestand in deinem Fahrzeug. Die Seite gibt es nur, wenn deinem Benutzer ein Fahrzeug zugeordnet ist.
+        </Typography>
+        <SectionTitle>Teile buchen</SectionTitle>
         <List dense disablePadding>
-          <Step>Schalte „Sofort buchen" ein, damit jeder Scan sofort gebucht wird – ohne Bestätigungsschritt.</Step>
+          <Step>Richtung wählen: <strong>Ausbuchen</strong> (verbaut), <strong>Einbuchen</strong> (ins Fahrzeug gelegt) oder <strong>Bestand prüfen</strong> (nur ansehen).</Step>
+          <Step><strong>Scanner starten</strong> und scannen: Jeder Scan bucht sofort <strong>1 Stück</strong>. Fertig → <strong>Scanner stoppen</strong>.</Step>
+          <Step>Ohne Kamera: unter „Bewegungen erfassen“ Artikel wählen, Menge mit – / + einstellen, <strong>Ausbuchen</strong> oder <strong>Einbuchen</strong>.</Step>
+          <Step>In der Liste geht es auch direkt: „1 Stück ausbuchen“ / „1 Stück einbuchen“.</Step>
         </List>
-        <SectionTitle>Vorgangsnummer (z.B. Auftrags-/Kundenbezug)</SectionTitle>
+        <SectionTitle>Soll-Bestand und Nachschub</SectionTitle>
         <List dense disablePadding>
-          <Step>Ist der Workflow „Vorgangsnummer → Artikel" aktiv, zuerst die Vorgangsnummer scannen oder eingeben.</Step>
-          <Step>Alle danach gescannten Artikel werden dieser Vorgangsnummer zugeordnet – praktisch, wenn mehrere Techniker am selben Auftrag/Gerät arbeiten (die Liste ist geräteübergreifend sichtbar).</Step>
-          <Step>Über „QR-Aktionscodes" lassen sich physische QR-Karten drucken, mit denen sich z.B. „Übernehmen" oder „Neue Vorgangsnummer" direkt scannen lässt, ohne den Bildschirm zu berühren.</Step>
+          <Step>Den <strong>Soll-Bestand</strong> (was immer im Auto sein soll) trägst du in der Liste selbst ein. Fehlt etwas, bekommt das Lager automatisch eine Anforderung.</Step>
+          <Step>Hat das Lager Teile bereitgelegt, steht „Vom Lager bereitgestellt: X Stück“. Nach dem Abholen <strong>+X vom Lager</strong> tippen (nur online).</Step>
         </List>
-        <Tip>Nach jedem Scan wird die Menge automatisch auf 1 zurückgesetzt – so entstehen keine Fehlbuchungen.</Tip>
-        <Tip>Die Duplikat-Warnung meldet sich, wenn derselbe Artikel innerhalb eines einstellbaren Zeitraums (Standard: einige Monate) bereits für denselben Kunden/Vorgang gebucht wurde – als Hinweis, nicht als Blockade.</Tip>
-        <Warn>Stelle sicher, dass der richtige Modus (Einbuchen/Ausbuchen) aktiv ist, bevor du scannst.</Warn>
+        <SectionTitle>Sonstiges</SectionTitle>
+        <List dense disablePadding>
+          <Step>Artikel nicht mehr gebraucht: <strong>Artikel aus Fahrzeug entfernen</strong> → „Nur ausbuchen“ (Bestand 0, Soll bleibt) oder „Komplett entfernen“.</Step>
+          <Step>Unbekannter Code: „Artikel nicht gefunden“ → <strong>Artikel aufnehmen</strong> → Daten eintragen → <strong>Anlegen</strong>.</Step>
+          <Step>Mehr als 25 Artikel werden seitenweise gezeigt; Suche und Scan finden trotzdem alle.</Step>
+        </List>
+        <Tip>Ohne Netz wird weiter gebucht. Unter „Synchronisierung“ siehst du, ob noch Buchungen ausstehen.</Tip>
       </Box>
     ),
   },
@@ -203,207 +248,93 @@ const SECTIONS: HelpSection[] = [
     title: "Artikel",
     icon: <Inventory />,
     roles: ["MANAGER", "WAREHOUSE", "TECHNICIAN"],
-    keywords: ["artikel", "items", "erstellen", "bearbeiten", "löschen", "barcode", "artikelcode", "mindestmenge", "kategorie", "bestand"],
+    keywords: ["artikel", "items", "anlegen", "bearbeiten", "löschen", "barcode", "codes", "meldebestand", "sollbestand", "mindestbestand", "ist-bestand", "import", "hyreka", "export", "qr-katalog"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Die Artikelverwaltung ist das Herzstück des Lagersystems. Hier pflegst du alle Artikel mit ihren Stammdaten und Beständen.
-        </Typography>
         <SectionTitle>Artikel anlegen</SectionTitle>
         <List dense disablePadding>
-          <Step>„Artikel anlegen" Button oben klicken.</Step>
-          <Step>Code, Bezeichnung, Hersteller/Warengruppe und ggf. Lieferant eintragen.</Step>
-          <Step>Mindestmenge und Sollbestand festlegen (löst Nachbestellvorschlag aus). Preis (EUR) ist optional und wird standardmäßig NICHT auf Bestellungs-PDFs angezeigt (siehe „Bestellungen").</Step>
-          <Step>Alternative Codes (z.B. weitere Barcodes/EAN) als kommagetrennte Liste im Formularfeld hinterlegen – kein eigener Tab.</Step>
-          <Step>Bild hochladen (optional).</Step>
-          <Step>Speichern.</Step>
+          <Step><strong>Artikel anlegen</strong> → Artikelnummer und Bezeichnung (Pflicht), Hersteller, Warengruppe, Lieferant und Lagerort.</Step>
+          <Step><strong>Sollbestand</strong> = Ziel beim Auffüllen, <strong>Meldebestand</strong> = ab hier erscheint der Artikel in den Bestellvorschlägen, <strong>Mindestbestand</strong> = Sicherheitspuffer. Faustregel: Mindest ≤ Melde ≤ Soll.</Step>
+          <Step><strong>Verpackungseinheit</strong> (Stück pro Packung) und <strong>Bestellmenge</strong> (0 = automatisch Soll − Aktuell) steuern die Vorschlagsmenge. Preis ist optional.</Step>
+          <Step><strong>Weitere Codes</strong>: zusätzliche Barcodes (z. B. EAN), mit „Code scannen und hinzufügen“ direkt einscannen.</Step>
+          <Step>Optional ein Bild, dann <strong>Speichern</strong>.</Step>
         </List>
-        <SectionTitle>Ist-Bestand anpassen</SectionTitle>
+        <SectionTitle>Bestand korrigieren</SectionTitle>
         <List dense disablePadding>
-          <Step>Artikel anklicken → im Formular das Feld „Ist-Bestand" auf den korrekten Wert ändern.</Step>
-          <Step>Beim Speichern bucht das System automatisch die Differenz (Ein- oder Ausbuchung) – eine manuelle Typ-Auswahl gibt es nicht.</Step>
+          <Step>Artikel → <strong>Bearbeiten</strong> → <strong>Ist-Bestand</strong> ändern → <strong>Speichern</strong>.</Step>
+          <Step>Grund wählen (z. B. „Inventur / Nachzählung“, „Beschädigt / Ausschuss“) und speichern. Die Differenz wird automatisch gebucht.</Step>
         </List>
-        <SectionTitle>Import &amp; Export</SectionTitle>
+        <SectionTitle>Import und Export</SectionTitle>
         <List dense disablePadding>
-          <Step>„Artikel importieren" → CSV-Datei hochladen, Feldmapping prüfen und Import bestätigen.</Step>
-          <Step>„Hyreka Einmalimport" → separater, einmaliger Abgleich der Artikelstammdaten im Hyreka-Format (nicht zu verwechseln mit der laufenden Synchronisierung).</Step>
-          <Step>„Artikel exportieren (CSV)" und „QR-Katalog (PDF)" exportieren die aktuelle (gefilterte) Artikelliste.</Step>
+          <Step><strong>Artikel importieren</strong>: CSV (UTF-8, Komma oder Semikolon). Pflicht: Artikel-Nr., Beschreibung, Hersteller, Warengruppe. Erst <strong>Test-Import</strong>, dann <strong>Importieren</strong>.</Step>
+          <Step><strong>Hyreka Einmalimport</strong>: einmalige Übernahme aus Hyreka; legt fehlende Lieferanten und Lagerorte an. Nur online.</Step>
+          <Step><strong>Artikel exportieren (CSV)</strong> und <strong>QR-Katalog (PDF)</strong> nutzen die aktuell gefilterte Liste.</Step>
         </List>
-        <Tip>Suchfunktion oben filtert nach Code, Bezeichnung oder alternativem Code. Zusätzlich nach Hersteller/Warengruppe filterbar, und über die Checkbox „Ohne Lagerort" lassen sich Artikel ohne zugewiesenen Lagerort anzeigen.</Tip>
-        <Warn>Beim Löschen eines Artikels werden alle zugehörigen Buchungen, Bestellzeilen und Codes mitgelöscht. Diese Aktion ist nicht rückgängig zu machen.</Warn>
-      </Box>
-    ),
-  },
-  {
-    id: "locations",
-    title: "Lagerorte",
-    icon: <Inventory2 />,
-    roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["lagerort", "lager", "standort", "regal", "fach", "location"],
-    content: (
-      <Box>
-        <Typography variant="body2" gutterBottom>
-          Lagerorte bilden die physischen Lagerbereiche ab (z.B. Regal A1, Toner-Lager, Hauptlager).
-        </Typography>
-        <SectionTitle>Lagerort anlegen</SectionTitle>
-        <List dense disablePadding>
-          <Step>„+ Lagerort" klicken.</Step>
-          <Step>Typ wählen: Lager, Regal, Schrank oder Fahrzeug – Regale/Schränke können einem übergeordneten Lager zugeordnet werden (z.B. „Regal 6 / Fach 2", „Schrank 8 / Schublade 5").</Step>
-          <Step>Name und Beschreibung eingeben.</Step>
-          <Step>Niederlassung zuweisen (bei mehreren Standorten).</Step>
-          <Step>Speichern.</Step>
-        </List>
-        <SectionTitle>Lager-Isolation</SectionTitle>
-        <List dense disablePadding>
-          <Step>Benutzer können einem oder mehreren Lagerorten zugewiesen werden.</Step>
-          <Step>Zugewiesene Benutzer sehen nur Artikel und Buchungen ihrer eigenen Lagerorte.</Step>
-        </List>
-        <Tip>Lagerorte können in Bestellungen und Buchungen direkt als Ziel angegeben werden.</Tip>
-      </Box>
-    ),
-  },
-  {
-    id: "suppliers",
-    title: "Lieferanten",
-    icon: <Storefront />,
-    roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["lieferant", "supplier", "kontakt", "email", "bestellung"],
-    content: (
-      <Box>
-        <Typography variant="body2" gutterBottom>
-          Lieferanten werden Artikeln und Bestellungen zugeordnet. Hinterlege Kontaktdaten für den automatischen E-Mail-Versand von Bestellungen.
-        </Typography>
-        <SectionTitle>Lieferant anlegen</SectionTitle>
-        <List dense disablePadding>
-          <Step>„+ Lieferant" klicken.</Step>
-          <Step>Name, E-Mail-Adresse, optionale Kundennummer und Adresse/Notiz eintragen.</Step>
-          <Step>Speichern.</Step>
-        </List>
-        <SectionTitle>Lieferant mit Artikel verknüpfen</SectionTitle>
-        <List dense disablePadding>
-          <Step>In der Artikelbearbeitung den Lieferanten im Dropdown auswählen.</Step>
-          <Step>Bestellvorschläge verwenden diesen Lieferanten automatisch.</Step>
-        </List>
-        <Tip>Mit einer hinterlegten E-Mail-Adresse kann die Bestellung direkt aus dem System per E-Mail versandt werden.</Tip>
+        <Tip>Suche nach Code, Bezeichnung oder weiterem Code; Filter nach Hersteller/Warengruppe; „Ohne Lagerort“ zeigt Artikel ohne Lagerort.</Tip>
+        <Warn>Löschen entfernt auch Buchungen, Bestellpositionen und Codes des Artikels – nicht rückgängig zu machen.</Warn>
       </Box>
     ),
   },
   {
     id: "orders",
-    title: "Bestellungen",
+    title: "Bestellungen & Wareneingang",
     icon: <LocalShipping />,
     roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["bestellung", "bestellungen", "order", "bestellen", "pdf", "email", "wareneingang", "erhalten", "bestellvorschlag"],
+    keywords: ["bestellung", "bestellvorschlag", "vorschläge", "bestellen", "pdf", "mail", "wareneingang", "lieferschein", "archiv", "entwurf", "zulauf"],
     content: (
       <Box>
         <Typography variant="body2" gutterBottom>
-          Verwalte Bestellungen von der Anlage über den Versand bis zum Wareneingang.
+          Ablauf: Vorschlag → Entwurf → Bestellt → Wareneingang (auch in Teillieferungen) → automatisch archiviert, sobald alles da ist.
         </Typography>
-        <SectionTitle>Neue Bestellung anlegen</SectionTitle>
+        <SectionTitle>Bestellen – Schritt für Schritt</SectionTitle>
         <List dense disablePadding>
-          <Step>„+ Neue Bestellung" klicken oder einen Bestellvorschlag übernehmen.</Step>
-          <Step>Lieferant auswählen.</Step>
-          <Step>Artikel und Mengen zur Bestellliste hinzufügen. Netto-Preis und MwSt.-Satz pro Position sind optional eintragbar.</Step>
-          <Step>Bestellnummer (optional) und Notiz eintragen.</Step>
-          <Step>Speichern → Status: ENTWURF.</Step>
+          <Step>Reiter <strong>Vorschläge</strong>: Artikel unter Meldebestand mit Aktuell, Soll, <strong>Zulauf</strong> (schon bestellt) und <strong>Benötigt</strong>. Menge bei „Menge bestellen“ anpassen.</Step>
+          <Step><strong>Bestellungen erstellen</strong> (eine Bestellung pro Lieferant) → Positionen prüfen → <strong>Bestellung aufgeben</strong>.</Step>
+          <Step>Wählen: <strong>Bestellen und PDF herunterladen</strong>, <strong>Bestellen und im Mailprogramm öffnen</strong> oder <strong>Als Entwurf speichern</strong>.</Step>
+          <Step>Nicht vorgeschlagener Artikel: <strong>Manuell bestellen</strong> → Artikel hinzufügen → <strong>Weiter zum Wizard</strong>.</Step>
         </List>
-        <SectionTitle>Bestellung absenden</SectionTitle>
-        <List dense disablePadding>
-          <Step>Bestellung öffnen → „Als bestellt markieren".</Step>
-          <Step>Optional: Bestellung als PDF herunterladen oder direkt per E-Mail an den Lieferanten senden.</Step>
-          <Step>Status wechselt auf BESTELLT.</Step>
-        </List>
+        <Warn>Das Programm verschickt keine Mails selbst. Es öffnet dein Mailprogramm; das heruntergeladene PDF musst du selbst anhängen.</Warn>
         <SectionTitle>Wareneingang buchen</SectionTitle>
         <List dense disablePadding>
-          <Step>Bestellung öffnen → „Wareneingang erfassen", Lieferschein-Nummer eintragen.</Step>
-          <Step>Erhaltene Mengen eintragen (können von bestellten abweichen).</Step>
-          <Step>„Einbuchen" → Bestand wird automatisch erhöht.</Step>
-          <Step>Ist noch nicht alles vollständig erhalten, bleibt die Bestellung auf BESTELLT und „Wareneingang erfassen" kann später erneut für die restliche Menge genutzt werden (mehrere Teil-Lieferungen möglich, jede mit eigener Lieferschein-Nummer). Erst wenn alle Positionen vollständig sind, wechselt der Status direkt auf ARCHIVIERT und verschwindet automatisch aus der aktiven Liste (seit 16.09.2026) – kein manueller Archivieren-Klick mehr nötig.</Step>
+          <Step>Reiter <strong>Wareneingang</strong> → bei der Bestellung <strong>Eingang</strong>.</Step>
+          <Step>Optional Lieferschein-Nr. eintragen, dann jeden Artikel scannen und mit <strong>OK übernehmen</strong> bestätigen (oder CONFIRM-QR scannen). Alles komplett? <strong>Rest für alle</strong>.</Step>
+          <Step><strong>Buchen</strong>. Die Teile kommen auf den Lagerort des Artikels. Ist alles geliefert, wird die Bestellung automatisch archiviert, sonst bleibt sie „Bestellt“ für die nächste Teillieferung.</Step>
         </List>
-        <SectionTitle>Bestellung archivieren</SectionTitle>
+        <SectionTitle>Offen und Archiv</SectionTitle>
         <List dense disablePadding>
-          <Step>Ein vollständiger Wareneingang archiviert die Bestellung automatisch (siehe oben).</Step>
-          <Step>Der „Archivieren"-Button bleibt trotzdem verfügbar, z. B. um eine Bestellung manuell zu archivieren, die nie vollständig geliefert wurde.</Step>
+          <Step><strong>Offen</strong>: Filter nach Status, Lieferant, Jahr. Überfällige sind gelb markiert. <strong>Bearbeiten</strong> (Status, Positionen, Preise), <strong>PDF herunterladen</strong>, <strong>Archivieren</strong>, <strong>Löschen</strong>.</Step>
+          <Step><strong>Archiv</strong>: PDF ansehen/herunterladen, <strong>Wiederherstellen</strong> oder endgültig löschen.</Step>
         </List>
-        <SectionTitle>Bestellvorschläge</SectionTitle>
-        <List dense disablePadding>
-          <Step>Das System erkennt automatisch Artikel, die unter den Mindestbestand gefallen sind.</Step>
-          <Step>Unter „Bestellvorschläge" werden diese gelistet – mit einem Klick als Bestellung übernehmen.</Step>
-        </List>
-        <Tip>Im Archiv findest du alle archivierten Bestellungen als PDF-Kopie.</Tip>
-        <Tip>Unter Einstellungen → „Bestellungs-PDF-Vorlage" lässt sich mit einem visuellen Designer festlegen, welche Felder auf dem PDF erscheinen – inklusive Tabellenspalten, Kopf-/Fußzeile und Logo. Preis-Spalten sind dort bewusst standardmäßig ausgeblendet und müssen aktiv eingeblendet werden.</Tip>
-      </Box>
-    ),
-  },
-  {
-    id: "movements",
-    title: "Bewegungen & Berichte",
-    icon: <TableChart />,
-    roles: ["MANAGER"],
-    keywords: ["bewegung", "buchung", "historie", "bericht", "report", "export", "csv", "filter", "verlauf"],
-    content: (
-      <Box>
-        <Typography variant="body2" gutterBottom>
-          Vollständige Buchungshistorie aller Lagerbewegungen mit Filter- und Exportfunktion.
-        </Typography>
-        <SectionTitle>Bewegungen filtern</SectionTitle>
-        <List dense disablePadding>
-          <Step>Nach Typ (Eingang/Ausgang/Korrektur), Zeitraum, Artikel, Fahrzeug oder Benutzer filtern.</Step>
-          <Step>Filter kombinierbar – mehrere gleichzeitig aktiv möglich.</Step>
-        </List>
-        <SectionTitle>Berichte exportieren</SectionTitle>
-        <List dense disablePadding>
-          <Step>„Export" Button → CSV-Datei mit allen gefilterten Buchungen.</Step>
-          <Step>Zeitraum-Filter vorher setzen, um nur relevante Daten zu exportieren.</Step>
-        </List>
-        <SectionTitle>Reichweitenprognose</SectionTitle>
-        <List dense disablePadding>
-          <Step>In den Bestellvorschlägen wird angezeigt, für wie viele Tage der aktuelle Bestand noch ausreicht (basierend auf dem Durchschnittsverbrauch).</Step>
-        </List>
-        <Tip>Fahrzeugbuchungen lassen sich separat filtern, um den Verbrauch pro Fahrzeug auszuwerten.</Tip>
-        <Tip>Jede Buchung zeigt Herkunft und Notiz (z.B. „Wareneingang [Bestellnummer] · LS: [Lieferschein]" oder „Bereitgestellt für [Kennzeichen]") – hilfreich, um nachzuvollziehen, woher eine Buchung stammt.</Tip>
-        <Tip>Für steuerliche Prüfungen (GoBD/GDPdU) steht ein „GDPdU-Export" zur Verfügung, der alle Bewegungsdaten in einem prüfungskonformen Format bereitstellt.</Tip>
+        <Tip>„Bestand anderer Niederlassungen“ in den Vorschlägen zeigt, ob ein Teil woanders vorrätig ist. Artikel ohne Lieferant sind „nicht bestellbar“ – Lieferant im Artikel nachtragen.</Tip>
       </Box>
     ),
   },
   {
     id: "fleet",
-    title: "Fahrzeugbestände",
+    title: "Fahrzeugbestände & Nachschub",
     icon: <DirectionsCar />,
     roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["fahrzeug", "fleet", "bestand", "kennzeichen", "techniker", "fahrzeugbestand", "ziel", "soll"],
+    keywords: ["fahrzeug", "fleet", "bestand", "kennzeichen", "techniker", "nachschub", "anforderung", "bereitstellen", "klonen", "neues fahrzeug"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Übersicht aller Fahrzeuge und ihrer aktuellen Bestände. Hier siehst du, was jeder Techniker im Fahrzeug hat.
-        </Typography>
-        <SectionTitle>Fahrzeugbestand anzeigen</SectionTitle>
+        <SectionTitle>Bestände ansehen</SectionTitle>
         <List dense disablePadding>
-          <Step>Fahrzeug oder Techniker über das Auswahlfeld filtern.</Step>
-          <Step>Alle Artikel mit aktuellem Ist-Bestand und Sollbestand werden angezeigt, gruppiert nach Techniker.</Step>
-          <Step>Status pro Artikel: „Fehlbestand" (Ist = 0, rot), „Unterbestand" (unter Soll, orange), „OK" (Soll erreicht, grün), „Überbestand" (mehr als Soll, blau).</Step>
+          <Step>Nach Techniker oder Fahrzeug filtern oder suchen. Jede Zeile zeigt Ist, Soll und Status: <strong>Fehlbestand</strong> (rot), <strong>Unterbestand</strong> (orange), <strong>OK</strong> (grün), <strong>Überbestand</strong> (blau).</Step>
+          <Step>Den Soll-Bestand pflegt der Techniker in „Mein Fahrzeug“.</Step>
         </List>
-        <Warn>Die Sollmenge lässt sich auf dieser Übersichtsseite nicht ändern – das geschieht in „Mein Fahrzeug" durch den Techniker selbst (siehe dort).</Warn>
-        <SectionTitle>Anforderungen bearbeiten (zentraler Nachschub-Workflow)</SectionTitle>
+        <SectionTitle>Nachschub bereitstellen</SectionTitle>
         <List dense disablePadding>
-          <Step>Fehlt einem Techniker ein Artikel (Ist unter Soll), erscheint automatisch eine Anforderung im Dashboard-Bereich „Offene Anforderungen (Lager)".</Step>
-          <Step>Lager trägt die bereitgestellte Menge ein und klickt „Bereitstellen" (oder „Alles" für die volle Fehlmenge) → Status wechselt auf „Bereitgestellt".</Step>
-          <Step>Der Techniker sieht das in „Mein Fahrzeug" als Hinweis und bucht die bereitgestellte Menge mit einem Klick ein („+X vom Lager") → Status wechselt auf „Erledigt", der Bestand wird aktualisiert.</Step>
+          <Step>Fällt ein Fahrzeugartikel unter sein Soll, erscheint er im Dashboard unter „Offene Anforderungen (Lager)“.</Step>
+          <Step>Teile hinlegen, Menge eintragen, <strong>Bereitstellen</strong> (oder <strong>Alles</strong>). Der Techniker wird benachrichtigt.</Step>
+          <Step>Der Techniker übernimmt mit <strong>+X vom Lager</strong> bzw. <strong>Erhalten</strong> – damit ist der Bestand gebucht.</Step>
         </List>
-        <SectionTitle>Fahrzeugbestand klonen</SectionTitle>
+        <SectionTitle>Neues Fahrzeug für einen Techniker</SectionTitle>
         <List dense disablePadding>
-          <Step>„Bestand klonen" kopiert den kompletten Bestand (Soll-Mengen) eines Fahrzeugs auf ein anderes.</Step>
+          <Step>Benutzer &amp; Fahrzeuge → Fahrzeuge → <strong>Fahrzeug anlegen</strong>.</Step>
+          <Step><strong>Bestand klonen</strong>: Quellfahrzeug (alt) → Zielfahrzeug (neu). „Ist-Mengen mitkopieren“ nur, wenn die Teile mit umziehen.</Step>
+          <Step>Im Benutzer des Technikers das neue Fahrzeug eintragen, altes Fahrzeug danach löschen.</Step>
         </List>
-        <SectionTitle>Techniker bekommt ein neues Fahrzeug</SectionTitle>
-        <List dense disablePadding>
-          <Step>Neues Fahrzeug anlegen (Benutzer &amp; Fahrzeuge → Tab „Fahrzeuge" → „+ Fahrzeug").</Step>
-          <Step>„Bestand klonen" nutzen, um die Soll-Mengen vom alten auf das neue Fahrzeug zu übertragen.</Step>
-          <Step>Teile physisch umräumen und die Buchungen entsprechend erfassen (aus dem alten Fahrzeug aus-, ins neue einbuchen).</Step>
-          <Step>Den Techniker in Benutzer &amp; Fahrzeuge auf das neue Fahrzeug umstellen.</Step>
-          <Step>Altes Fahrzeug archivieren oder löschen, sobald es nicht mehr gebraucht wird.</Step>
-        </List>
-        <Warn>Beim reinen Umbenennen des Kennzeichens am bestehenden Fahrzeug bleibt die komplette Bewegungshistorie unter diesem Datensatz erhalten und würde dann fälschlich so aussehen, als hätte sie im neuen Fahrzeug stattgefunden. Das nur tun, wenn es sich um eine reine Korrektur handelt (z.B. Tippfehler) und physisch dasselbe Fahrzeug gemeint ist – nicht bei einem echten Fahrzeugwechsel.</Warn>
-        <Tip>Ein Scanner-Abgleich (Modus „Fahrzeugbestand scannen") ermöglicht es dem Techniker, seinen Bestand selbst zu erfassen.</Tip>
+        <Warn>Nicht einfach das Kennzeichen umbenennen, wenn es ein anderes Fahrzeug ist – sonst hängt die alte Buchungshistorie am neuen Fahrzeug.</Warn>
       </Box>
     ),
   },
@@ -451,62 +382,82 @@ const SECTIONS: HelpSection[] = [
     ),
   },
   {
-    id: "my-vehicle",
-    title: "Mein Fahrzeug",
-    icon: <Build />,
-    roles: ["TECHNICIAN"],
-    keywords: ["mein fahrzeug", "techniker", "scanner", "abgleich", "soll", "ist", "auffüllen"],
+    id: "movements",
+    title: "Bewegungen & Berichte",
+    icon: <TableChart />,
+    roles: ["MANAGER"],
+    keywords: ["bewegung", "buchung", "historie", "bericht", "auswertung", "verbrauch", "prognose", "slow-mover", "gdpdu", "csv", "filter"],
+    content: (
+      <Box>
+        <SectionTitle>Bewegungshistorie</SectionTitle>
+        <List dense disablePadding>
+          <Step>Jede Buchung mit Datum, Menge, Artikel, <strong>Quelle</strong> (z. B. Bestellnummer, „Bereitgestellt für …“) und Notiz.</Step>
+          <Step>Filter: Lager, Artikel, Fahrzeug, Benutzer, Typ, Von/Bis, Vorgangsnummer. „Fahrzeugbuchungen einschließen“ zeigt auch Buchungen in Fahrzeugen.</Step>
+          <Step>Zu Vorgangsnummern mit Lieferschein: Symbol „Lieferschein öffnen“.</Step>
+        </List>
+        <SectionTitle>Berichte &amp; Analysen</SectionTitle>
+        <List dense disablePadding>
+          <Step><strong>Artikel-Auswertung</strong>: Entnahmen und Eingänge pro Artikel im Zeitraum, mit CSV-Export.</Step>
+          <Step><strong>Verbrauchstrend</strong>: Verlauf über 30 Tage bis 1 Jahr.</Step>
+          <Step><strong>Slow-Mover / Dead-Stock</strong>: lange nicht bewegte Artikel (Schwellwert einstellbar).</Step>
+          <Step><strong>Verbrauchsprognose</strong>: Ø pro Tag, Bedarf, Bestellvorschlag und Reichweite in Tagen; „Nur Bedarf“ zeigt knappe Artikel.</Step>
+          <Step><strong>GDPdU-Export</strong> (ZIP-Symbol): alle Bewegungen für die Betriebsprüfung (§ 147 AO).</Step>
+        </List>
+        <Warn>„Bereinigung (Manager)“ löscht alte Bewegungen endgültig. Buchungen sind 10 Jahre aufzubewahren (GoBD).</Warn>
+      </Box>
+    ),
+  },
+  {
+    id: "locations",
+    title: "Lagerorte",
+    icon: <Inventory2 />,
+    roles: ["MANAGER", "WAREHOUSE"],
+    keywords: ["lagerort", "lager", "regal", "fach", "schrank", "schublade", "parent", "struktur"],
     content: (
       <Box>
         <Typography variant="body2" gutterBottom>
-          Techniker verwalten ihren persönlichen Fahrzeugbestand hier. Der Tab ist nur für Benutzer mit zugewiesenem Fahrzeug sichtbar.
+          Lagerorte bilden ab, wo Teile liegen: ein <strong>Lager</strong> (z. B. Teilelager) mit Regalen/Fächern oder Schränken/Schubladen darunter.
         </Typography>
-        <SectionTitle>Bestand anzeigen</SectionTitle>
+        <SectionTitle>Lagerort anlegen</SectionTitle>
         <List dense disablePadding>
-          <Step>Der aktuelle Ist-Bestand und der Sollbestand aller Fahrzeugartikel werden angezeigt, Artikel mit Fehlmenge stehen oben.</Step>
-          <Step>Artikel unter Sollmenge sind rot hervorgehoben → Auffüllung erforderlich.</Step>
-          <Step>Bei mehr als 25 Artikeln wird die Liste seitenweise angezeigt (Blättern unten). Suche und Scannen wirken immer auf den kompletten Bestand, unabhängig von der aktuellen Seite.</Step>
-          <Step>Sollmenge pro Artikel kann direkt in der Liste selbst eingetragen und gespeichert werden.</Step>
+          <Step><strong>Lagerort anlegen</strong> → Typ wählen: Lager, Regal/Fach oder Schrank/Schublade.</Step>
+          <Step>Bei Regal/Fach bzw. Schrank/Schublade nur die Nummern eingeben – der Name „Regal 1 / Fach 2“ entsteht automatisch.</Step>
+          <Step>Unter <strong>Übergeordneter Lagerort</strong> das Lager wählen, zu dem es gehört. <strong>Speichern</strong>.</Step>
         </List>
-        <SectionTitle>Ein-/Ausbuchen per Scanner</SectionTitle>
+        <Tip>Benutzer mit zugeordnetem Lager sehen nur dieses Lager mit allen Regalen darunter – in Artikeln, Bestellvorschlägen und Inventur. Hängt ein Regal am falschen Lager, landet es dort.</Tip>
+      </Box>
+    ),
+  },
+  {
+    id: "suppliers",
+    title: "Lieferanten",
+    icon: <Storefront />,
+    roles: ["MANAGER", "WAREHOUSE"],
+    keywords: ["lieferant", "kontakt", "email", "kundennummer", "bestellung"],
+    content: (
+      <Box>
         <List dense disablePadding>
-          <Step>Modus „Ausbuchen", „Einbuchen" oder „Bestand prüfen" (nur Anzeige, keine Buchung) oben auswählen.</Step>
-          <Step>„Scanner starten" aktivieren, Artikel scannen – jeder Scan bucht sofort die angegebene Menge (kein separater Abgleich-Abschluss-Schritt).</Step>
-          <Step>„Scanner stoppen", wenn fertig.</Step>
+          <Step><strong>Lieferant anlegen</strong> → Name, Lager-Zuweisung, Kontaktperson, Telefon, E-Mail, Kundennummer, Adresse, Notizen → <strong>Speichern</strong>.</Step>
+          <Step>Im Artikel den Lieferanten auswählen. Bestellvorschläge werden danach pro Lieferant gebündelt.</Step>
         </List>
-        <SectionTitle>Vom Lager bereitgestellte Artikel einbuchen</SectionTitle>
-        <List dense disablePadding>
-          <Step>Hat das Lager eine Anforderung bereitgestellt, erscheint ein Hinweis mit der bereitgestellten Menge.</Step>
-          <Step>Mit „+X vom Lager" wird die Menge direkt eingebucht, ohne den Artikel erneut scannen zu müssen.</Step>
-        </List>
-        <SectionTitle>Offline-Modus</SectionTitle>
-        <List dense disablePadding>
-          <Step>Buchungen können auch ohne Internetverbindung erfasst werden.</Step>
-          <Step>Bei Verbindungswiederherstellung werden alle Offline-Buchungen automatisch synchronisiert.</Step>
-        </List>
-        <Tip>Offline-Anmeldedaten werden sicher im Gerät gespeichert – du kannst dich auch ohne Internet einloggen.</Tip>
+        <Tip>Die E-Mail-Adresse wird beim Bestellen im Mailprogramm vorgeschlagen.</Tip>
       </Box>
     ),
   },
   {
     id: "sync",
-    title: "Synchronisierung",
+    title: "Synchronisierung & Offline",
     icon: <Sync />,
     roles: ["MANAGER", "TECHNICIAN"],
-    keywords: ["sync", "synchronisierung", "offline", "hyreka", "abgleich", "import"],
+    keywords: ["sync", "synchronisierung", "offline", "ausstehend", "verbindung"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Verwalte Offline-Buchungen und externe Datensynchronisierung.
-        </Typography>
-        <SectionTitle>Offline-Buchungen</SectionTitle>
         <List dense disablePadding>
-          <Step>Alle im Offline-Modus erfassten Buchungen werden hier aufgelistet.</Step>
-          <Step>„Jetzt synchronisieren" überträgt alle ausstehenden Buchungen zum Server.</Step>
-          <Step>Konflikte (z.B. zu wenig Bestand) werden als Fehler angezeigt und können überprüft werden.</Step>
+          <Step><strong>Verbindungsstatus</strong> → <strong>Prüfen</strong>: ist der Server erreichbar?</Step>
+          <Step><strong>Ausstehende Bewegungen</strong>: offline erfasste Buchungen. Sie werden automatisch übertragen, sobald wieder Netz da ist.</Step>
+          <Step>„Alle Bewegungen sind synchronisiert!“ = alles übertragen. Bei abgelaufener Anmeldung <strong>Neu anmelden</strong>.</Step>
         </List>
-        <Warn>Nach max. 5 Fehlversuchen wird eine Buchung automatisch verworfen und aus der Warteschlange entfernt.</Warn>
-        <Tip>Der Hyreka-Abgleich für Artikelstammdaten läuft NICHT hier, sondern über den Button „Hyreka Einmalimport" im Bereich „Artikel".</Tip>
+        <Warn>Lehnt der Server eine Buchung 5-mal ab (z. B. zu wenig Bestand), wird sie verworfen. Bestand prüfen und neu buchen.</Warn>
       </Box>
     ),
   },
@@ -515,38 +466,27 @@ const SECTIONS: HelpSection[] = [
     title: "Einstellungen",
     icon: <SettingsIcon />,
     roles: ["MANAGER"],
-    keywords: ["einstellungen", "firma", "firmendaten", "logo", "email", "smtp", "lager", "vorlage", "qr", "template"],
+    keywords: ["einstellungen", "firmendaten", "logo", "mwst", "scan-töne", "email", "smtp", "lagereinstellungen", "vorlage", "pdf", "qr", "inventur-vorlage", "excel"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Systemweite Einstellungen, aufgeteilt in drei Bereiche.
-        </Typography>
         <SectionTitle>Firmendaten</SectionTitle>
         <List dense disablePadding>
-          <Step>Firmenname, Adresse, Logo und Kontaktdaten hinterlegen.</Step>
-          <Step>Standard-MwSt. (%) zentral festlegen – wird als Vorschlag für neue Bestellpositionen verwendet.</Step>
-          <Step>Diese Daten erscheinen auf Bestellungs-PDFs und E-Mails.</Step>
+          <Step>Firmenname, Adresse, Telefon, E-Mail (für Bestell-PDFs), <strong>Standard-MwSt.</strong> für neue Bestellpositionen.</Step>
+          <Step><strong>App-Logo</strong> (quadratisches PNG, z. B. 512×512) – auch als App-Symbol am Handy.</Step>
+          <Step><strong>Scan-Töne</strong>: eigene Töne für Treffer/Fehler hochladen, testen oder zurücksetzen.</Step>
         </List>
         <SectionTitle>E-Mail Einstellungen</SectionTitle>
         <List dense disablePadding>
-          <Step>SMTP-Server, Port, Benutzername und Passwort eintragen.</Step>
-          <Step>TLS/SSL-Modus wählen.</Step>
-          <Step>„Testmail senden" zur Überprüfung nutzen.</Step>
-          <Step>E-Mail-Vorlage für Bestellungen anpassen.</Step>
+          <Step>SMTP Host, Port, Benutzername, Passwort, Absender-Adresse, SSL/TLS. Mit Test-Empfänger prüfen. Gilt sofort.</Step>
+          <Step>Wird für „Passwort vergessen“ und Benachrichtigungen gebraucht. Bestellungen gehen über dein eigenes Mailprogramm.</Step>
         </List>
         <SectionTitle>Lagereinstellungen</SectionTitle>
         <List dense disablePadding>
-          <Step>QR-Code-Vorlage für Artikeletiketten gestalten (Größe, Felder, Logo).</Step>
-          <Step>Inventur-Vorlage: Standardartikelliste für neue Inventursitzungen.</Step>
-          <Step>Bestellungs-PDF-Vorlage anpassen.</Step>
+          <Step><strong>E-Mail-Vorlagen</strong>: Betreff und Text der Bestell-Mail (mit Platzhaltern).</Step>
+          <Step><strong>Bestell-PDF Designer</strong>: Aussehen des Bestell-PDFs. Preis-Spalten sind standardmäßig aus.</Step>
+          <Step><strong>QR-Wagenkatalog Vorlage</strong>: Aussehen der QR-Etiketten / des QR-Katalogs.</Step>
+          <Step><strong>Inventur-Vorlage</strong>: legt fest, wie die <strong>Excel-Liste beim Inventur-Export aufgebaut und gefüllt</strong> wird (Kopf, Spalten, Summen). Siehe Abschnitt „Inventur“.</Step>
         </List>
-        <SectionTitle>Wartung & Update</SectionTitle>
-        <List dense disablePadding>
-          <Step>Systemversion und Datenbankstatus anzeigen.</Step>
-          <Step>Online-Update starten (jeder Administrator/Manager kann das auslösen).</Step>
-          <Step>Ein Zurücksetzen einzelner Niederlassungsdaten ist zusätzlich abgesichert und nur für den Super-Admin (Konto ohne eigene Niederlassung) verfügbar.</Step>
-        </List>
-        <Tip>Änderungen an der E-Mail-Konfiguration gelten sofort – kein Neustart erforderlich.</Tip>
       </Box>
     ),
   },
@@ -555,30 +495,21 @@ const SECTIONS: HelpSection[] = [
     title: "Datensicherung",
     icon: <CloudDownload />,
     roles: ["MANAGER"],
-    keywords: ["backup", "sicherung", "restore", "wiederherstellen", "zip", "export", "import", "datensicherung"],
+    keywords: ["backup", "sicherung", "restore", "wiederherstellen", "zip", "automatisch"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Sichere regelmäßig alle Daten und stelle sie bei Bedarf wieder her.
-        </Typography>
-        <SectionTitle>Backup erstellen</SectionTitle>
+        <Typography variant="body2" gutterBottom>Nur für den Super-Administrator.</Typography>
+        <SectionTitle>Sichern</SectionTitle>
         <List dense disablePadding>
-          <Step>„Backup erstellen" → Das System erstellt ein ZIP-Archiv mit Datenbank-Dump, Bildern und Konfiguration.</Step>
-          <Step>Die Datei wird automatisch heruntergeladen.</Step>
+          <Step><strong>JSON-Backup</strong> (Datenbank), <strong>Vollständiges Archiv (ZIP)</strong> (zusätzlich Bilder und PDFs – für den Ernstfall diese nehmen) oder <strong>MySQL-Dump</strong>.</Step>
+          <Step><strong>Automatisches Backup</strong>: Aktiviert, Frequenz (täglich/wöchentlich/monatlich), Uhrzeit, Aufbewahrung, max. Anzahl → <strong>Speichern</strong>. Die Dateien stehen unter „Gespeicherte Backups (Server)“.</Step>
         </List>
-        <SectionTitle>Backup wiederherstellen</SectionTitle>
+        <SectionTitle>Wiederherstellen</SectionTitle>
         <List dense disablePadding>
-          <Step>„ZIP-Archiv wiederherstellen" → zuvor erstelltes Backup hochladen.</Step>
-          <Step>Vollständige Wiederherstellung: Das System extrahiert alle Daten und stellt den Zustand zum Backup-Zeitpunkt wieder her.</Step>
-          <Step>Alternativ „Selektive Wiederherstellung": nur einzelne Bereiche zurückspielen (z.B. nur bestimmte Fahrzeuge oder Lagerorte), statt alles zu überschreiben.</Step>
+          <Step>Datei wählen, dann <strong>Vollständige Wiederherstellung</strong> (ersetzt alles) oder <strong>Selektive Wiederherstellung</strong> (nur gewählte Niederlassung, Fahrzeuge oder Lager).</Step>
+          <Step>Passwörter sind nicht im Backup – danach neu vergeben.</Step>
         </List>
-        <SectionTitle>Konfiguration exportieren</SectionTitle>
-        <List dense disablePadding>
-          <Step>Nur Systemkonfiguration (ohne Buchungsdaten) als JSON exportieren und importieren.</Step>
-          <Step>Nützlich für die Einrichtung einer neuen Installation mit gleichen Einstellungen.</Step>
-        </List>
-        <Warn>Eine Wiederherstellung überschreibt alle aktuellen Daten. Vorher ein aktuelles Backup erstellen!</Warn>
-        <Tip>Richte auf der NAS einen automatischen Cronjob ein, der täglich ein Backup in einen gesicherten Ordner schreibt.</Tip>
+        <Warn>Wiederherstellen lässt sich nicht rückgängig machen. Vorher ein aktuelles Backup ziehen und Backups auch außerhalb des Servers aufbewahren.</Warn>
       </Box>
     ),
   },
@@ -587,38 +518,16 @@ const SECTIONS: HelpSection[] = [
     title: "Systemprotokolle",
     icon: <Analytics />,
     roles: ["MANAGER"],
-    keywords: ["logs", "protokoll", "systemlog", "fehler", "aktivität", "audit", "live"],
+    keywords: ["logs", "protokoll", "fehler", "sicherheit", "archiv", "audit"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Lückenlose Aufzeichnung aller sicherheitsrelevanten und betrieblichen Ereignisse.
-        </Typography>
-        <SectionTitle>Protokolltypen</SectionTitle>
         <List dense disablePadding>
-          <Step><strong>AUTH:</strong> Login-Versuche, Passwortänderungen, Sperren.</Step>
-          <Step><strong>STOCK:</strong> Alle Lagerein- und -ausgänge mit Benutzer und Zeitstempel.</Step>
-          <Step><strong>VEHICLE, RESTOCK, USER, INVENTORY, PURCHASE, EMAIL:</strong> weitere Kategorien für Fahrzeug-, Anforderungs-, Benutzer-, Inventur-, Bestell- und E-Mail-Ereignisse.</Step>
-          <Step><strong>SYSTEM:</strong> Migrationen, Backup-Ereignisse, Konfigurationsänderungen.</Step>
+          <Step>Wer hat wann was gemacht: Anmeldungen, Buchungen, Inventur-Buchungen, Benutzeränderungen, Fehler.</Step>
+          <Step>Suchen, nach Stufe (Fehler, Warnung, Sicherheit) und Zeitraum filtern; Klick zeigt Details; Export als CSV oder JSON.</Step>
+          <Step>Super-Administrator: unter „Log-Verwaltung“ die Aktiv-Aufbewahrung einstellen (Standard 90 Tage). Ältere Einträge werden nachts verschlüsselt archiviert; Reiter „Protokoll-Archiv“ zum Ansehen und Herunterladen.</Step>
+          <Step>Suche mit weit zurückliegendem „Von“ zeigt archivierte Einträge mit (Chip „Archiv“, ohne Benutzername).</Step>
         </List>
-        <Tip>Zusätzlich zur Kategorie hat jeder Eintrag eine Stufe (INFO, WARNING, ERROR, SECURITY) – SECURITY-Einträge (z.B. „alle Logs gelöscht") können nicht gelöscht werden.</Tip>
-        <SectionTitle>Live-Protokoll</SectionTitle>
-        <List dense disablePadding>
-          <Step>Unter „Live-Protokolle" werden Ereignisse in Echtzeit angezeigt (WebSocket-basiert).</Step>
-        </List>
-        <SectionTitle>Filtern und Exportieren</SectionTitle>
-        <List dense disablePadding>
-          <Step>Nach Kategorie, Freitext (Aktion) und Zeitraum ("Von"/"Bis" mit Datum und Uhrzeit) filtern.</Step>
-          <Step>Für Super-Admins bezieht die Suche ab dem Feld „Von" automatisch auch bereits archivierte Protokolle mit ein, sofern der Zeitraum in die Vergangenheit reicht – man muss also nicht separat im Archiv suchen. Archivierte Treffer sind mit einem „Archiv"-Chip gekennzeichnet und enthalten aus Datenschutzgründen keinen gespeicherten Benutzernamen, nur die Benutzer-ID.</Step>
-          <Step>Bei sehr weit zurückliegenden/breiten Zeiträumen wird die Archiv-Suche auf ca. 400 Tage pro Anfrage begrenzt – ein Hinweis in der Filterleiste zeigt das an; den Zeitraum bei Bedarf enger fassen.</Step>
-          <Step>Protokolle als CSV exportieren.</Step>
-        </List>
-        <SectionTitle>Archivierung (nur Super-Admin)</SectionTitle>
-        <List dense disablePadding>
-          <Step>Ganz unten im Bereich „Log-Verwaltung" lässt sich die Aktiv-Aufbewahrung einstellen (Standard: 90 Tage) – so lange bleiben Protokolle in der durchsuchbaren Liste, bevor sie ins Archiv wandern.</Step>
-          <Step>Seit 16.09.2026 verschiebt ein automatischer nächtlicher Vorgang (04:00 Uhr) Protokolle, die älter als die eingestellte Frist sind, selbstständig in verschlüsselte Archivdateien und entfernt sie aus der aktiven Tabelle – ohne das wächst die Datenbank sonst unbegrenzt.</Step>
-          <Step>Über den Button „Alle archivieren" kann das auch jederzeit manuell sofort angestoßen werden, z.B. um einen bestehenden Rückstand aufzuholen.</Step>
-          <Step>Archivierte Protokolle bleiben mindestens 10 Jahre erhalten (§147 AO/GoBD) und sind über die separate Seite „Archiv-Verwaltung" einsehbar, herunterladbar (auch als ZIP) und – nach Ablauf der Aufbewahrungsfrist – löschbar.</Step>
-        </List>
+        <Tip>Archive bleiben mindestens 10 Jahre (§ 147 AO). Einträge der Stufe „Sicherheit“ lassen sich nicht löschen.</Tip>
       </Box>
     ),
   },
@@ -627,44 +536,27 @@ const SECTIONS: HelpSection[] = [
     title: "Benutzer & Fahrzeuge",
     icon: <AdminPanelSettings />,
     roles: ["MANAGER"],
-    keywords: ["benutzer", "user", "fahrzeug", "vehicle", "rollen", "passwort", "zugriff", "berechtigung", "anlegen", "löschen"],
+    keywords: ["benutzer", "anlegen", "passwort", "rolle", "lager", "fahrzeug", "rechte", "matrix", "override", "klonen"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Benutzer und Fahrzeuge anlegen, Rollen zuweisen, Berechtigungen verwalten.
-        </Typography>
         <SectionTitle>Benutzer anlegen</SectionTitle>
         <List dense disablePadding>
-          <Step>„+ Benutzer" klicken.</Step>
-          <Step>Benutzername und Passwort vergeben.</Step>
-          <Step>Rolle wählen: Administrator, Lager-Mitarbeiter oder Techniker.</Step>
-          <Step>Optional: Niederlassung, Lagerort und Fahrzeug zuweisen.</Step>
-          <Step>Speichern.</Step>
+          <Step>Reiter <strong>Benutzer</strong> → <strong>Benutzer anlegen</strong>: Benutzername, Anzeigename, E-Mail (für „Passwort vergessen“), Passwort (mind. 8 Zeichen), Rolle, Niederlassung.</Step>
+          <Step><strong>Lager (Mehrfachauswahl)</strong>: welche Lager er sieht und in der Inventur zählt (leer = alle der Niederlassung). <strong>Fahrzeug</strong>: das Fahrzeug des Technikers.</Step>
+          <Step>Passwort zurücksetzen: <strong>Bearbeiten</strong> → neues Passwort eintragen → Speichern.</Step>
         </List>
-        <SectionTitle>Passwort ändern</SectionTitle>
+        <SectionTitle>Rechte</SectionTitle>
         <List dense disablePadding>
-          <Step>Als Administrator für einen Benutzer: Benutzer anklicken → „Passwort ändern" (min. 8 Zeichen).</Step>
-          <Step>Ändert ein Benutzer sein eigenes Passwort selbst (z.B. nach „Passwort vergessen"), gilt eine höhere Mindestlänge von 12 Zeichen.</Step>
-          <Step>Die letzten 5 Passwörter können nicht wiederverwendet werden.</Step>
+          <Step><strong>Rollenrechte-Matrix</strong>: Zelle anklicken schaltet ein Recht für die ganze Rolle.</Step>
+          <Step><strong>Benutzer-Overrides</strong>: blaues Rollenrecht anklicken = entziehen, leeres Feld anklicken = zusätzlich geben.</Step>
+          <Step><strong>Rollen verwalten</strong>: eigene Rollen anlegen; Systemrollen bleiben fest.</Step>
         </List>
-        <SectionTitle>Zwei-Faktor-Authentifizierung (MFA)</SectionTitle>
+        <SectionTitle>Fahrzeuge</SectionTitle>
         <List dense disablePadding>
-          <Step>Jeder Benutzer kann MFA für sein eigenes Konto in den Benutzereinstellungen (Symbol oben rechts) aktivieren.</Step>
-          <Step>Nach Aktivierung wird beim Login zusätzlich ein Code aus einer Authenticator-App abgefragt.</Step>
+          <Step><strong>Fahrzeug anlegen</strong>: Kennzeichen und Beschreibung. Zugeordnet wird es im Benutzer.</Step>
+          <Step><strong>Bestand klonen</strong>: Soll-Mengen von einem Fahrzeug aufs andere kopieren, optional mit Ist-Mengen.</Step>
         </List>
-        <SectionTitle>Fahrzeug anlegen</SectionTitle>
-        <List dense disablePadding>
-          <Step>Tab „Fahrzeuge" → „+ Fahrzeug" klicken.</Step>
-          <Step>Kennzeichen und Beschreibung eingeben.</Step>
-          <Step>Fahrzeug einem Techniker zuweisen.</Step>
-        </List>
-        <Tip>Bekommt ein Techniker ein komplett neues Fahrzeug (nicht nur eine Kennzeichen-Korrektur), siehe „Techniker bekommt ein neues Fahrzeug" im Bereich Fahrzeugbestände – dort steht der komplette Ablauf inkl. Bestand umziehen.</Tip>
-        <SectionTitle>Rollen & Berechtigungen</SectionTitle>
-        <List dense disablePadding>
-          <Step>Tab „Rollenrechte-Matrix" → Rolle auswählen → Berechtigungen aktivieren/deaktivieren.</Step>
-          <Step>Tab „Benutzer-Overrides" → einzelne Benutzer abweichend von ihrer Rolle freischalten oder einschränken.</Step>
-        </List>
-        <Warn>Ein Benutzer kann sich nach 10 fehlgeschlagenen Anmeldeversuchen vorübergehend nicht mehr einloggen. Die Sperre läuft nach 15 Minuten automatisch ab.</Warn>
+        <Warn>Nach 10 falschen Passwörtern ist ein Konto 15 Minuten gesperrt; die Sperre läuft von selbst ab.</Warn>
       </Box>
     ),
   },
@@ -673,30 +565,37 @@ const SECTIONS: HelpSection[] = [
     title: "Niederlassungen",
     icon: <CorporateFare />,
     roles: ["MANAGER"],
-    keywords: ["niederlassung", "standort", "filiale", "branch", "trennung", "isolation"],
+    keywords: ["niederlassung", "standort", "filiale", "trennung", "super-admin"],
     content: (
       <Box>
-        <Typography variant="body2" gutterBottom>
-          Bei mehreren Standorten können Niederlassungen angelegt werden, um Daten vollständig zu trennen.
-        </Typography>
-        <SectionTitle>Niederlassung anlegen</SectionTitle>
         <List dense disablePadding>
-          <Step>Nur Super-Admin (kein Niederlassungskennzeichen) kann neue Niederlassungen erstellen.</Step>
-          <Step>„+ Niederlassung" → Name, Niederlassungsnummer und Adresse eingeben, aktiv schalten.</Step>
-          <Step>Benutzer werden anschließend einzeln (unter „Benutzer & Fahrzeuge") der Niederlassung zugewiesen, nicht bereits beim Anlegen.</Step>
-          <Step>Eigene SMTP-Einstellungen pro Niederlassung werden separat unter „E-Mail Einstellungen" konfiguriert.</Step>
+          <Step>Nur der Super-Administrator: <strong>Neue Niederlassung</strong> → Name, Niederlassungsnummer, Adresse, aktiv → speichern. Benutzer danach unter „Benutzer &amp; Fahrzeuge“ zuordnen.</Step>
+          <Step>Jede Niederlassung hat eigene Bestände, Lager, Fahrzeuge, Bestellungen und Inventuren. Benutzer sehen nur ihre eigene.</Step>
         </List>
-        <SectionTitle>Datentrennung</SectionTitle>
+        <Tip>„Bestand anderer Niederlassungen“ in den Bestellvorschlägen ist die einzige niederlassungsübergreifende Anzeige.</Tip>
+      </Box>
+    ),
+  },
+  {
+    id: "maintenance",
+    title: "Wartung & Update",
+    icon: <Build />,
+    roles: ["MANAGER"],
+    keywords: ["update", "version", "wartung", "datenbank", "zurücksetzen"],
+    content: (
+      <Box>
+        <Typography variant="body2" gutterBottom>Nur für den Super-Administrator.</Typography>
         <List dense disablePadding>
-          <Step>Jede Niederlassung hat eigene Artikel, Bestände, Bestellungen und Fahrzeuge.</Step>
-          <Step>Benutzer einer Niederlassung sehen nur die Daten ihrer eigenen Niederlassung.</Step>
-          <Step>Der Super-Admin hat Einsicht in alle Niederlassungen.</Step>
+          <Step><strong>Software-Update</strong> → <strong>Prüfen</strong>: installierte und neueste Version, „Was hat sich geändert?“.</Step>
+          <Step>Vor dem Update verlangt das Programm ein Backup („Backup erstellen &amp; herunterladen“). Danach starten alle Dienste neu (30–60 Sekunden), die Seite lädt von selbst.</Step>
+          <Step>Weitere Werkzeuge: Datenbank-Wartung, Bestellarchiv bereinigen, Datenbank-Statistiken, Aufbewahrung der Buchungshistorie.</Step>
         </List>
-        <Tip>Niederlassungsübergreifende Berichte sind aktuell nicht verfügbar – jede Niederlassung wird separat ausgewertet.</Tip>
+        <Warn>„Lager zurücksetzen“ löscht Artikel, Bestände, Buchungen und Lagerorte unwiderruflich – nur für Testdaten.</Warn>
       </Box>
     ),
   },
 ];
+
 
 const HelpPage: React.FC = () => {
   const theme = useTheme();

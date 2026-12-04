@@ -27,6 +27,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - **Nur der Admin bucht:** Mitarbeiter sehen nur **Einreichen**. „Einreichen & buchen“ gibt es nur für Manager, gebucht wird über „Prüfen & buchen“.
 - **Fahrzeug-Status nur für Berechtigte:** Lager-Benutzer sehen keinen „Status pro Fahrzeug“ mehr, Techniker nur ihr eigenes Fahrzeug.
 - **Niederlassungen strikt getrennt:** Jede Inventur gehört zu genau einer Niederlassung, Benutzer sehen nur Inventuren ihrer eigenen. Startet der Super-Admin eine Inventur, bekommt sie die Niederlassung der zugeordneten Benutzer (Benutzer aus verschiedenen Niederlassungen werden abgelehnt). Manager können nur Benutzer der eigenen Niederlassung zuordnen.
+- **Handbuch komplett neu:** `docs/HANDBUCH.md` und die In-App-Hilfe sind Schritt für Schritt für Einsteiger neu geschrieben und mit dem Programm abgeglichen (Anmeldung, Schnellbuchung, Bestellungen, Inventur, Einstellungen, Datensicherung, Update, FAQ). Die Inventur-Vorlage ist jetzt richtig beschrieben: Sie legt fest, wie die exportierte Excel-Liste aussieht und gefüllt wird.
 
 ### Fehlerbehebung
 - **Keine Doppelbuchungen:** Alle Inventur-Buchungen buchen nur die Änderung seit der letzten Buchung je Position und laufen in einer Transaktion (ganz oder gar nicht).
@@ -35,6 +36,8 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - **Techniker können einreichen:** „Für dieses Fahrzeug liegen keine Inventurzeilen vor“ trotz gezählter Positionen ist behoben. Fehlermeldungen erscheinen im Dialog selbst, die Rückfrage ist ein eigener Dialog statt Browser-Popup.
 - **Systemprotokoll:** Der Abgleich der Fehlbestände (`/stock/shortages`) läuft nacheinander statt gleichzeitig und lastet die Datenbank nicht mehr aus (Timeouts, 502). Die Inventur lädt die Benutzerliste nur noch für Manager (keine 403-Einträge mehr für `/users`).
 - **Schnellbuchung:** Ist der Vorgangsnummer-Workflow aus, springt der Fokus nach einer Buchung wieder ins Artikelfeld.
+- **Inventur-Vorlage:** Umlaute in der Platzhalter-Legende und im Excel-Export werden wieder richtig angezeigt (statt „Ã¤“).
+- **Passwort zurücksetzen:** Die Seite prüft jetzt dieselbe Regel wie der Server (mindestens 12 Zeichen mit Großbuchstabe, Zahl und Sonderzeichen) und zeigt sie als Hinweis an.
 
 ### Technik
 - Neue Tabelle `inventory_user_status`, neue Spalte `inventory_lines.countedByUserId` (DSGVO: nur Benutzer-ID gespeichert, angezeigt wird der aktuelle Anzeigename).
