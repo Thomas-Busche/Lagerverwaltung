@@ -55,9 +55,13 @@ export class InventoryController {
 
   @Get()
   @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
-  findSessions(@Req() req: Request) {
+  async findSessions(@Req() req: Request) {
     const isManager = req.user?.role === "MANAGER";
-    return this.inventoryService.findSessions(req.user?.branchId, req.user?.id, isManager);
+    const sessions = await this.inventoryService.findSessions(req.user?.branchId, req.user?.id, isManager);
+    return sessions.map((session) => ({
+      ...session,
+      vehicleStatuses: this.visibleVehicleItems(session.vehicleStatuses ?? [], req, (vs) => vs.vehicle?.id),
+    }));
   }
 
   /**
@@ -85,6 +89,7 @@ export class InventoryController {
 
     // Users only see the positions of their own vehicle/warehouse, not those of colleagues.
     session.lines = await this.userScopeService.getVisibleLines(session, this.toRequester(req));
+    session.vehicleStatuses = this.visibleVehicleItems(session.vehicleStatuses ?? [], req, (vs) => vs.vehicle?.id);
     return session;
   }
 
@@ -105,14 +110,14 @@ export class InventoryController {
 
   @Post("remove-vehicle-stock")
   @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
-  async removeVehicleStock(@Body() dto: RemoveVehicleStockDto) {
-    return this.inventoryService.removeVehicleStock(dto);
+  async removeVehicleStock(@Body() dto: RemoveVehicleStockDto, @Req() req: Request) {
+    return this.inventoryService.removeVehicleStock(dto, req.user?.branchId);
   }
 
   @Post("complete")
   @Roles("MANAGER", "WAREHOUSE", "TECHNICIAN")
-  completeSession(@Body() dto: CompleteInventoryDto) {
-    return this.inventoryService.completeSession(dto);
+  completeSession(@Body() dto: CompleteInventoryDto, @Req() req: Request) {
+    return this.inventoryService.completeSession(dto, req.user?.branchId);
   }
 
   @Patch("sessions/:sessionId/submit")
@@ -352,7 +357,7 @@ export class InventoryController {
       }
     }
 
-    return vehicleMap;
+    return this.visibleVehicleItems(vehicleMap, req, (status) => status.vehicleId);
   }
 
   @Delete("line/:lineId")
@@ -361,7 +366,7 @@ export class InventoryController {
     if (req.user?.id) {
       await this.userScopeService.ensureLineEditableBy(lineId, req.user.id);
     }
-    return this.inventoryService.deleteLine(lineId);
+    return this.inventoryService.deleteLine(lineId, req.user?.branchId);
   }
 
   @Delete("session/:sessionId")
@@ -428,6 +433,13 @@ export class InventoryController {
 
     const filteredLines = await this.userScopeService.getLinesForUser(session, userId);
     return { filteredSession: { ...session, lines: filteredLines }, appliedFilter: true };
+  }
+
+  /** Only managers see the status of all vehicles. Others see at most their own vehicle (warehouse users none). */
+  private visibleVehicleItems<T>(items: T[], req: Request, vehicleIdOf: (item: T) => string | null | undefined): T[] {
+    if (req.user?.role === "MANAGER") return items;
+    const ownVehicleId = req.user?.vehicleId ?? null;
+    return ownVehicleId ? items.filter((item) => vehicleIdOf(item) === ownVehicleId) : [];
   }
 
   private toRequester(req: Request): InventoryRequester {
