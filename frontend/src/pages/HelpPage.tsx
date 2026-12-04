@@ -148,7 +148,7 @@ const SECTIONS: HelpSection[] = [
         </Typography>
         <SectionTitle>Anzeigebereiche</SectionTitle>
         <List dense disablePadding>
-          <Step><strong>Kennzahlen-Karten:</strong> „Artikel gesamt" und „Offene Inventuren".</Step>
+          <Step><strong>Kennzahlen-Karten:</strong> „Artikel gesamt“ und „Offene Inventuren“ (ein Klick öffnet die laufende Inventur).</Step>
           <Step><strong>Offene Anforderungen (Lager):</strong> Zeigt, welche Techniker welche Artikel im Fahrzeug benötigen (Fehlmenge). Nach Techniker filterbar. Menge eintragen und „Bereitstellen" (einzeln oder „Alles") markiert die Anforderung als vom Lager erledigt – der Techniker sieht das dann in „Mein Fahrzeug" und kann es einbuchen.</Step>
           <Step><strong>Letzte Buchungen:</strong> Die jüngsten Ein- und Ausbuchungen auf einen Blick.</Step>
         </List>
@@ -412,33 +412,41 @@ const SECTIONS: HelpSection[] = [
     title: "Inventur",
     icon: <Assignment />,
     roles: ["MANAGER", "WAREHOUSE", "TECHNICIAN"],
-    keywords: ["inventur", "zählen", "inventursitzung", "session", "abgleich", "differenz", "inventurvorlage"],
+    keywords: ["inventur", "zählen", "inventursitzung", "session", "abgleich", "differenz", "inventurvorlage", "buchen", "fehlende artikel", "dazuzählen", "mitarbeiter"],
     content: (
       <Box>
         <Typography variant="body2" gutterBottom>
-          Mit der Inventur erfasst du den tatsächlichen Lagerbestand und korrigierst Abweichungen gegenüber dem Buchbestand.
+          Mit der Inventur erfasst du den tatsächlichen Bestand. Mehrere Mitarbeiter zählen gleichzeitig, jeder nur in seinem eigenen Bereich. Der Manager prüft und bucht pro Mitarbeiter.
         </Typography>
-        <SectionTitle>Inventur starten (Manager/Lager)</SectionTitle>
+        <SectionTitle>Inventur starten (Manager)</SectionTitle>
         <List dense disablePadding>
-          <Step>„+ Neue Inventur" → Name und Lagerort/Vorlage wählen.</Step>
-          <Step>Techniker oder Mitarbeiter der Sitzung zuweisen (optional).</Step>
-          <Step>Inventur starten → Status: AKTIV.</Step>
+          <Step>„Neue Inventur“ → Name vergeben und die Mitarbeiter zuordnen, die zählen sollen.</Step>
+          <Step>Jede Inventur gehört zu einer Niederlassung. Andere Niederlassungen sehen sie nicht.</Step>
+          <Step>Über die Dashboard-Kachel „Offene Inventuren“ kommt man direkt in die laufende Inventur.</Step>
         </List>
-        <SectionTitle>Artikel zählen (Techniker/Lager)</SectionTitle>
+        <SectionTitle>Wer zählt was?</SectionTitle>
         <List dense disablePadding>
-          <Step>Offene Inventursitzung öffnen.</Step>
-          <Step>Jeden Artikel scannen oder manuell suchen und Ist-Menge eintragen.</Step>
-          <Step>Gezählte Artikel werden automatisch als „erfasst" markiert.</Step>
-          <Step>„Sitzung abschließen" wenn alle Artikel gezählt sind.</Step>
+          <Step><strong>Techniker:</strong> nur das eigene Fahrzeug (ein zugeordnetes Teilelager gehört nicht dazu).</Step>
+          <Step><strong>Lager-Mitarbeiter:</strong> die zugeordneten Lager inkl. aller Unter-Lagerorte.</Step>
+          <Step>Jeder sieht nur die Positionen seines Bereichs. Manager sehen alles.</Step>
         </List>
-        <SectionTitle>Inventur abschließen (Manager)</SectionTitle>
+        <SectionTitle>Artikel zählen (Mitarbeiter)</SectionTitle>
         <List dense disablePadding>
-          <Step>Sitzung öffnen → Differenzbericht einsehen (Soll vs. Ist).</Step>
-          <Step>„Buchungen anwenden" → Bestandsunterschiede werden als Korrekturbuchungen ins System geschrieben.</Step>
+          <Step>Artikel scannen oder auswählen und die gezählte Menge eintragen.</Step>
+          <Step>Schon gezählt? Es erscheint „Dieser Artikel wurde bereits gezählt“ mit <strong>Dazuzählen</strong> (Standard, Enter) oder <strong>Ersetzen</strong> – am Handy und am Desktop.</Step>
+          <Step>Ein Klick auf „X fehlen“ zeigt alle noch nicht gezählten Artikel im eigenen Bereich mit Lagerort, Suche und CSV-Export.</Step>
+          <Step>Fertig? „Einreichen“ bzw. „Fertig (zur Prüfung)“. Danach sind keine Änderungen mehr möglich, bis der Manager freigibt.</Step>
         </List>
-        <Warn>Die Bestandskorrektur kann nicht rückgängig gemacht werden. Vor dem Abschließen prüfen!</Warn>
-        <Tip>Mit einer Inventurvorlage (Lagereinstellungen) kannst du festlegen, welche Artikel standardmäßig gezählt werden.</Tip>
-        <Tip>Eine Inventur kann auch gezielt pro Fahrzeug durchgeführt werden (nicht nur pro Lagerort) – die Sitzung lässt sich für ein einzelnes Fahrzeug erneut öffnen, ohne die restliche Inventur zu beeinflussen.</Tip>
+        <SectionTitle>Prüfen &amp; buchen (Manager)</SectionTitle>
+        <List dense disablePadding>
+          <Step>„Status pro Mitarbeiter“: Nicht gestartet, Läuft, Eingereicht oder Gebucht.</Step>
+          <Step><strong>Prüfen &amp; buchen</strong> zeigt die offenen Differenzen eines Mitarbeiters und bucht sie. Andere können dabei weiterzählen.</Step>
+          <Step><strong>Fehlende Artikel</strong> zeigt, was im Bereich noch nicht gezählt ist. <strong>Freigeben</strong> lässt den Mitarbeiter weiterzählen.</Step>
+          <Step>„Finalisieren“ schließt die Inventur ab und bucht nur, was noch nicht gebucht ist.</Step>
+        </List>
+        <Warn>Nur der Manager bucht. Nicht gezählte Artikel werden nie automatisch auf 0 gebucht, ihr Bestand bleibt unverändert.</Warn>
+        <Tip>Jede Position bucht nur die Änderung seit ihrer letzten Buchung, Doppelbuchungen sind ausgeschlossen. Fehlt beim Ausbuchen Bestand, wird nur der vorhandene Bestand ausgebucht und die Artikel werden angezeigt.</Tip>
+        <Tip>Bei Fahrzeugen ist das Soll immer der Fahrzeugbestand. Liegt ein Artikel laut System nicht auf dem Fahrzeug, ist das Soll 0.</Tip>
       </Box>
     ),
   },

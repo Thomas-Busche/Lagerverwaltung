@@ -5,55 +5,43 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
-## [Unreleased] · Inventur: erfassender Benutzer, Buchung pro Mitarbeiter
+## [4.10.0] – 2026-12-04 · Inventur pro Mitarbeiter: zählen, prüfen und buchen
+
+> **Kurz:** Mehrere Mitarbeiter zählen gleichzeitig in einer Inventur, jeder nur in seinem Bereich (Fahrzeug und/oder Lager). Der Admin prüft und bucht pro Mitarbeiter. Nicht gezählte Artikel werden nur angezeigt, nie automatisch auf 0 gebucht. Niederlassungen sind auch in der Inventur strikt getrennt.
+>
+> **Nach dem Update:** Beim Start laufen, falls noch nicht geschehen, vier Migrationen (`AddCountedByUserToInventoryLines`, `CreateInventoryUserStatus`, `FixVehicleInventoryExpectedQuantity`, `AssignInventorySessionBranch`). Vorher wird wie gewohnt automatisch ein Backup erstellt.
 
 ### Neue Funktion
-- **Inventur:** Jede neu erfasste Position speichert jetzt, welcher Benutzer sie erfasst hat. In „Erfasste Positionen" sehen Benutzer mit Inventur-Verwaltungsrecht (keine Techniker) die Spalte **Erfasst von** und können über den Schalter **Nach Benutzer gruppieren** die Positionen pro Benutzer anzeigen. Positionen, die vor diesem Update erfasst wurden, erscheinen als „Unbekannt". Beim Korrigieren einer Menge wird der korrigierende Benutzer eingetragen.
-- Migration `AddCountedByUserToInventoryLines` ergänzt die Spalte `inventory_lines.countedByUserId` (nullable, bestehende Daten bleiben unverändert). Backups enthalten das Feld; ältere Backups lassen sich weiter einspielen.
-- DSGVO: Gespeichert wird nur die Benutzer-ID; angezeigt wird der aktuelle Anzeigename, anonymisierte Benutzer erscheinen daher als „Gelöschter Benutzer".
+- **Prüfen und buchen pro Mitarbeiter:** Manager sehen in der laufenden Inventur den Bereich **Status pro Mitarbeiter** mit dem Bereich jedes Mitarbeiters (Fahrzeug und/oder Lager inkl. Unter-Lagerorte). Pro Mitarbeiter gibt es **Prüfen & buchen** (zeigt die offenen Differenzen und bucht sie), **Fehlende Artikel** und **Freigeben** (Mitarbeiter darf weiterzählen). Ein fertiger Mitarbeiter kann gebucht werden, während andere noch zählen. „Finalisieren & buchen“ bucht am Ende nur noch, was noch nicht gebucht ist.
+- **Status pro Mitarbeiter:** **Nicht gestartet** (noch keine Position erfasst), **Läuft** (mindestens eine Position erfasst), **Eingereicht** und **Gebucht**.
+- **Fehlende Artikel als Liste:** Ein Klick auf „X fehlen“ öffnet die vollständige Liste der Artikel mit Bestand im eigenen Bereich, die noch nicht gezählt wurden: Lagerort, Artikelnummer, Bezeichnung, Hersteller, Warengruppe und Bestand, mit Suche und **CSV-Export**. Jeder Mitarbeiter sieht die Liste für seinen eigenen Bereich, der Admin für jeden Mitarbeiter. Nicht gezählte Artikel werden beim Buchen nicht verändert.
+- **Artikel an mehreren Orten (Dazuzählen/Ersetzen):** Wird ein bereits gezählter Artikel erneut gescannt oder gewählt (z. B. liegt er im Fahrzeug und in der Tasche), erscheint „Dieser Artikel wurde bereits gezählt: X Stk.“ mit **Dazuzählen** (Standard, auch per Enter) und **Ersetzen** (zum Korrigieren). Gilt am Handy und am Desktop.
+- **Erfasst von:** Jede Position speichert, wer sie erfasst hat. Manager sehen die Spalte **Erfasst von** und können **Nach Benutzer gruppieren**. Ältere Positionen erscheinen als „Unbekannt“.
+- **Export pro Benutzer:** „Benutzer für Export“ statt „Fahrzeug für Export“. Der Export enthält genau den Bereich des gewählten Benutzers. Techniker exportieren nur ihr eigenes Fahrzeug.
+- **Dashboard:** Die Kachel **Offene Inventuren** ist anklickbar und öffnet direkt die Inventur (Desktop und App).
 
 ### Änderung
-- **Inventur-Export pro Benutzer:** Das Feld „Fahrzeug für Export" heißt jetzt **Benutzer für Export** und listet die Benutzer, denen die Inventur zugeordnet ist (bei Inventuren ohne Zuordnung alle Benutzer der Niederlassung mit Fahrzeug oder Lager). Der Export enthält dann genau die Positionen dieses Benutzers: sein Fahrzeug und/oder seine Lager inklusive aller Unter-Lagerorte. Ohne Auswahl wird wie bisher alles exportiert. Techniker exportieren weiterhin nur ihr eigenes Fahrzeug.
-- **Inventur pro Mitarbeiter prüfen und buchen:** Manager sehen in der laufenden Inventur den Bereich **Status pro Mitarbeiter** (Fahrzeug und/oder Lager je Benutzer, gleiche Benutzerauswahl wie beim Export). Pro Mitarbeiter gibt es **Prüfen & buchen** (zeigt die noch offenen Differenzen und bucht sie sofort), **Fehlende Artikel** und **Freigeben** (Mitarbeiter darf weiterzählen). So kann ein fertiger Mitarbeiter gebucht werden, während andere noch zählen. „Finalisieren & buchen" bucht am Ende nur noch, was noch nicht gebucht ist.
-- **Lager-Mitarbeiter reichen einzeln ein:** Benutzer ohne Fahrzeug mit zugeordnetem Lager reichen mit „Fertig (zur Prüfung)" nur noch ihren eigenen Lagerbereich ein, statt die ganze Inventur für alle zu sperren. Danach können sie bis zur Freigabe keine Lager-Positionen mehr ändern.
-- **Fehlende Artikel als Liste:** Ein Klick auf „X fehlen" öffnet die vollständige Liste der noch nicht erfassten Artikel mit Lagerort, Artikelnummer, Bezeichnung, Hersteller, Warengruppe und Bestand, mit Suche und CSV-Export. Beim Einreichen erscheint statt der ersten 10 Artikel ein Hinweis mit „Liste anzeigen". Nicht gezählte Artikel werden beim Buchen nicht verändert.
+- **Bereichstrennung:** Mitarbeiter sehen in einer gemeinsamen Inventur nur die Positionen ihres eigenen Bereichs und die, die sie selbst erfasst haben. Manager sehen alles.
+- **Techniker zählen nur ihr Fahrzeug:** Ein zusätzlich zugeordnetes Lager (z. B. Teilelager zum Entnehmen von Teilen) gehört nicht zum Inventurbereich eines Technikers.
+- **Lager-Mitarbeiter reichen einzeln ein:** „Fertig (zur Prüfung)“ reicht nur den eigenen Lagerbereich ein, statt die ganze Inventur für alle zu sperren.
+- **Nur der Admin bucht:** Mitarbeiter sehen nur **Einreichen**. „Einreichen & buchen“ gibt es nur für Manager, gebucht wird über „Prüfen & buchen“.
+- **Fahrzeug-Status nur für Berechtigte:** Lager-Benutzer sehen keinen „Status pro Fahrzeug“ mehr, Techniker nur ihr eigenes Fahrzeug.
+- **Niederlassungen strikt getrennt:** Jede Inventur gehört zu genau einer Niederlassung, Benutzer sehen nur Inventuren ihrer eigenen. Startet der Super-Admin eine Inventur, bekommt sie die Niederlassung der zugeordneten Benutzer (Benutzer aus verschiedenen Niederlassungen werden abgelehnt). Manager können nur Benutzer der eigenen Niederlassung zuordnen.
 
 ### Fehlerbehebung
-- **Keine Doppelbuchungen mehr:** Alle Inventur-Buchungen (pro Mitarbeiter, pro Fahrzeug, beim Einreichen und beim Finalisieren) buchen jetzt nur die Änderung seit der letzten Buchung je Position und laufen in einer Transaktion. Vorher konnte „Einreichen & buchen" der ganzen Inventur bereits einzeln gebuchte Fahrzeuge erneut buchen, und nach „Freigeben" eines gebuchten Fahrzeugs konnte die nächste Buchung die vorherige wieder umkehren.
-
-- **Fahrzeug-Inventur, falscher Soll-Bestand:** Wurde auf einem Fahrzeug ein Artikel gezählt, der laut System gar nicht auf dem Fahrzeug ist, stand als Soll der Lagerbestand (z. B. Regal). „Prüfen & buchen“ wollte dann Ware ausbuchen, die das Fahrzeug nie hatte, und brach mit „Nicht genug Bestand auf dem Fahrzeug. Verfügbar: 0.“ ab (es wurde nichts gebucht). Der Soll-Bestand für Fahrzeug-Positionen kommt jetzt immer vom Server aus dem Fahrzeugbestand (0, wenn der Artikel nicht auf dem Fahrzeug ist). Die Migration `FixVehicleInventoryExpectedQuantity` setzt betroffene, noch nicht gebuchte Positionen offener Inventuren auf Soll 0.
-- **Buchung bricht nicht mehr ab, wenn Bestand fehlt:** Ist beim Buchen weniger Bestand da als ausgebucht werden soll (z. B. weil seit dem Zählen Teile verbraucht wurden), wird nur der vorhandene Bestand ausgebucht (Bestand danach 0). Die betroffenen Artikel werden nach dem Buchen angezeigt und in der Bewegung vermerkt.
-
-- **Lager-Benutzer sehen keine Fahrzeuge mehr:** Der Kasten „Status pro Fahrzeug“ (z. B. „H-RR 1965 Eingereicht, Buchung erfolgt“) wird Lager-Benutzern nicht mehr angezeigt. Auch die API liefert Nicht-Managern nur noch den Status ihres eigenen Fahrzeugs (Lager-Benutzer keinen).
-- **Niederlassungen strikt getrennt:** Inventuren ohne Niederlassung waren bisher für alle Niederlassungen sichtbar. Jede Inventur gehört jetzt zu genau einer Niederlassung, und Benutzer sehen nur Inventuren ihrer eigenen. Startet der Super-Admin eine Inventur, bekommt sie die Niederlassung der zugeordneten Benutzer (Benutzer aus verschiedenen Niederlassungen werden abgelehnt). Manager können nur Benutzer der eigenen Niederlassung zuordnen. Positionen löschen, Fahrzeugbestand entfernen und Abschließen prüfen jetzt ebenfalls die Niederlassung. Die Migration `AssignInventorySessionBranch` ordnet bestehende Inventuren ohne Niederlassung anhand von Benutzern, Fahrzeugen und Lagerorten zu.
+- **Keine Doppelbuchungen:** Alle Inventur-Buchungen buchen nur die Änderung seit der letzten Buchung je Position und laufen in einer Transaktion (ganz oder gar nicht).
+- **Falscher Soll-Bestand bei Fahrzeugen:** Wurde auf einem Fahrzeug ein Artikel gezählt, der laut System nicht auf dem Fahrzeug war, stand als Soll der Regalbestand. „Prüfen & buchen“ brach dann mit „Nicht genug Bestand auf dem Fahrzeug. Verfügbar: 0.“ ab. Das Soll kommt jetzt immer vom Server aus dem Fahrzeugbestand (0, wenn nicht vorhanden).
+- **Buchung bricht nicht mehr ab, wenn Bestand fehlt:** Ist weniger Bestand da als ausgebucht werden soll (z. B. Teile seit dem Zählen verbraucht), wird nur der vorhandene Bestand ausgebucht. Die betroffenen Artikel werden nach dem Buchen angezeigt.
+- **Techniker können einreichen:** „Für dieses Fahrzeug liegen keine Inventurzeilen vor“ trotz gezählter Positionen ist behoben. Fehlermeldungen erscheinen im Dialog selbst, die Rückfrage ist ein eigener Dialog statt Browser-Popup.
+- **Systemprotokoll:** Der Abgleich der Fehlbestände (`/stock/shortages`) läuft nacheinander statt gleichzeitig und lastet die Datenbank nicht mehr aus (Timeouts, 502). Die Inventur lädt die Benutzerliste nur noch für Manager (keine 403-Einträge mehr für `/users`).
+- **Schnellbuchung:** Ist der Vorgangsnummer-Workflow aus, springt der Fokus nach einer Buchung wieder ins Artikelfeld.
 
 ### Technik
-- Neue Tabelle `inventory_user_status` (Migration `CreateInventoryUserStatus`), gespeichert wird nur die Benutzer-ID.
-- Neue Routen: `GET /inventory/sessions/:id/user-statuses`, `PATCH .../users/:userId/book` und `PATCH .../users/:userId/reopen` (nur Manager) sowie `GET .../users/:userId/review` (Manager für alle, andere nur für sich selbst). Buchen und Freigeben werden im Systemprotokoll festgehalten.
-- Differenzen liefern zusätzlich `openDelta` (noch nicht gebuchter Anteil). Tests für die Delta-Buchung.
-
-### Inventur: Artikel an mehreren Orten
-- Wird ein bereits gezählter Artikel erneut gescannt (z. B. liegt er im Fahrzeug und in der Tasche), zeigt der Mengen-Dialog „Dieser Artikel wurde bereits gezählt: X Stk.“ und bietet **Dazuzählen** (bisherige Menge + neue Menge, auch per Enter) und **Ersetzen** (zum Korrigieren). Das Feld ist dabei leer statt mit der alten Menge vorausgefüllt, und die Summe wird vorab angezeigt. Bisher hat eine neue Eingabe die vorhandene Menge immer ersetzt.
-- Das gilt jetzt auch am Desktop: Ist der im Feld „Artikel“ gewählte Artikel schon gezählt, steht darunter „Dieser Artikel wurde bereits gezählt: X Stk.“, und „Position erfassen“ öffnet denselben Dialog mit **Dazuzählen** und **Ersetzen** statt still zu ersetzen. Das Feld „Artikelnummer manuell“ übernimmt per Enter (z. B. für Handscanner am PC).
-
-### Fehlerbehebung: Inventur-Positionen pro Bereich
-- Lager-Mitarbeiter (und Techniker) sehen in einer gemeinsamen Inventur nur noch die Positionen ihres eigenen Bereichs (zugeordnetes Fahrzeug und/oder Lager inkl. Unter-Lagerorte) sowie Positionen, die sie selbst erfasst haben. Vorher sah z. B. das Tonerlager auch alle Positionen des Teilelagers, und „X erfasst / Y fehlen“ war dadurch falsch. Das gilt auch für Differenzen und Export. Manager sehen weiterhin alles. Benutzer ohne Fahrzeug und ohne Lager sehen wie bisher alle Positionen.
-
-### Fehlerbehebung: Techniker zählen nur ihr Fahrzeug
-- Techniker, denen zusätzlich ein Lager (z. B. Teilelager) zugeordnet ist, damit sie dort Teile entnehmen können, hatten dieses Lager auch als Inventurbereich. In „Status pro Mitarbeiter“ standen sie deshalb mit allen Teilelager-Positionen, und „Prüfen & buchen“ hätte das Teilelager mitgebucht. Der Inventurbereich eines Technikers ist jetzt nur sein Fahrzeug, auch bei Fehlliste, Export, Sichtbarkeit und Einreichen. Die Lagerzuordnung für Entnahmen bleibt unverändert.
-
-### Änderung: Status pro Mitarbeiter
-- Statt „Zählt noch“ zeigt der Status jetzt **Nicht gestartet** (noch keine Position erfasst) bzw. **Läuft** (mindestens eine Position erfasst). „Eingereicht“ und „Gebucht“ bleiben unverändert.
-- **Dashboard:** Die Kachel **Offene Inventuren** ist anklickbar und öffnet direkt die Inventur (Desktop und App, für Benutzer mit Inventur-Recht).
-
-### Fehlerbehebung: Techniker können ihre Inventur einreichen
-- Beim Einreichen eines Fahrzeugs kam „Für dieses Fahrzeug liegen keine Inventurzeilen vor“, obwohl gezählt wurde: Der Server hat beim Einreichen die Fahrzeug-Zuordnung der Positionen nicht mitgeladen. Behoben.
-- Fehlermeldungen beim Einreichen erscheinen jetzt im Dialog selbst (vorher dahinter, es sah so aus, als passiere nichts). Die Rückfrage ist ein eigener Dialog statt des Browser-Popups.
-- Mitarbeiter sehen nur noch **Einreichen**. „Einreichen & buchen“ gibt es nur für Admins; gebucht wird über „Prüfen & buchen“ pro Mitarbeiter.
-
-### Fehlerbehebung: Fehlermeldungen im Systemprotokoll
-- **Fehlbestände (`/stock/shortages`):** Der Hintergrund-Abgleich der Nachfüll-Anforderungen lief für alle Fehlbestände gleichzeitig (je eine Transaktion) und konnte die Datenbankverbindungen kurzzeitig auslasten, sodass andere Anfragen nach 6 Sekunden abbrachen. Er läuft jetzt nacheinander und nie doppelt.
-- **Inventur:** Die Seite lädt die Benutzerliste nur noch für Manager. Andere Rollen haben kein Recht auf `/users`, das erzeugte bisher bei jedem Öffnen einen 403-Eintrag.
+- Neue Tabelle `inventory_user_status`, neue Spalte `inventory_lines.countedByUserId` (DSGVO: nur Benutzer-ID gespeichert, angezeigt wird der aktuelle Anzeigename).
+- Neue Routen: `GET /inventory/sessions/:id/user-statuses`, `GET .../users/:userId/review`, `PATCH .../users/:userId/book` und `PATCH .../users/:userId/reopen` (Buchen/Freigeben nur Manager, im Systemprotokoll festgehalten).
+- Differenzen liefern `openDelta` (noch nicht gebuchter Anteil); Buchung liefert `limitedItemCodes`.
+- Migration `FixVehicleInventoryExpectedQuantity` setzt falsche Soll-Werte ungebuchter Fahrzeug-Positionen auf 0; Migration `AssignInventorySessionBranch` ordnet Inventuren ohne Niederlassung ihrer Niederlassung zu.
+- Branch-Prüfung auch bei Position löschen, Fahrzeugbestand entfernen und Abschließen. Tests für Delta-Buchung und Bestandsbegrenzung.
 
 ---
 

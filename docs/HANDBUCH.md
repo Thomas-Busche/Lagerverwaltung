@@ -1,6 +1,6 @@
 # KFZ Lagerverwaltung – Benutzerhandbuch
 
-**Version 4.8 · Stand: Oktober 2026**
+**Version 4.10 · Stand: Dezember 2026**
 
 ---
 
@@ -450,25 +450,78 @@ Tabellarischer Überblick aller Artikel mit aktuellem Bestand, Soll-Bestand, Feh
 
 ## 9. Inventur
 
-Aufruf unter **Inventur**.
+Aufruf unter **Inventur** oder über die Dashboard-Kachel **Offene Inventuren** (ein Klick öffnet die laufende Inventur, Desktop und App).
 
-### 9.1 Sitzung erstellen
+Mehrere Mitarbeiter zählen gleichzeitig in einer Inventur. Jeder zählt nur seinen eigenen **Bereich**, der Manager prüft und bucht pro Mitarbeiter.
 
-1. „Neue Inventur" starten
-2. Name und Lager/Fahrzeug wählen
-3. Optional: Benutzer zuweisen (Manager können mehrere Benutzer zuweisen)
+### 9.1 Sitzung erstellen (Manager)
 
-### 9.2 Inventur durchführen
+1. „Neue Inventur" starten und einen Namen vergeben
+2. Mitarbeiter zuordnen, die zählen sollen (Techniker, Lager-Mitarbeiter)
+3. Starten – die Inventur steht dann bei allen zugeordneten Mitarbeitern als offen
 
-- Artikel scannen oder manuell eingeben
-- Gezählte Menge eintragen
-- Abweichungen werden sofort sichtbar
+**Niederlassungen:** Jede Inventur gehört zu genau einer Niederlassung. Benutzer sehen nur Inventuren ihrer eigenen Niederlassung. Manager können nur Mitarbeiter der eigenen Niederlassung zuordnen. Startet der Super-Administrator eine Inventur, bekommt sie die Niederlassung der zugeordneten Mitarbeiter; Mitarbeiter aus verschiedenen Niederlassungen in einer Inventur sind nicht möglich (pro Niederlassung eine eigene Inventur starten).
 
-### 9.3 Finalisieren
+### 9.2 Bereiche: wer zählt was?
 
-- Manager kann die Sitzung finalisieren
-- Bestandsabgleich wird ausgeführt: Abweichungen werden als ADJUSTMENT gebucht
-- Excel-Export der Inventurergebnisse
+| Benutzer | Inventurbereich |
+|----------|-----------------|
+| Techniker | Nur das eigene Fahrzeug. Ein zusätzlich zugeordnetes Lager (z. B. Teilelager zum Entnehmen von Teilen) gehört **nicht** dazu. |
+| Lager-Mitarbeiter | Die zugeordneten Lager inklusive aller Unter-Lagerorte (Regale, Fächer). |
+| Manager | Sieht alle Bereiche und alle Positionen. |
+
+- Mitarbeiter sehen nur die Positionen ihres eigenen Bereichs und die, die sie selbst erfasst haben – nicht die der Kollegen.
+- Lager-Mitarbeiter sehen keinen Fahrzeug-Status, Techniker nur den ihres eigenen Fahrzeugs.
+
+### 9.3 Inventur durchführen (Mitarbeiter)
+
+- Artikel scannen oder manuell auswählen und die gezählte Menge eintragen.
+- **Soll-Menge:** Bei Fahrzeugen ist das Soll immer der Bestand dieses Fahrzeugs. Ist der Artikel laut System nicht auf dem Fahrzeug, ist das Soll 0 (nicht der Regalbestand).
+- **Artikel an mehreren Orten:** Wird ein schon gezählter Artikel erneut gescannt oder gewählt (z. B. Fahrzeug und Tasche), erscheint „Dieser Artikel wurde bereits gezählt: X Stk.". Dann:
+  - **Dazuzählen** (Standard, auch per Enter): bisherige Menge + neue Menge
+  - **Ersetzen**: die neue Menge ersetzt die alte (zum Korrigieren)
+  
+  Das gilt am Handy und am Desktop. Die Summe wird vorab angezeigt.
+- **Fortschritt:** „X / Y erfasst" und „Z fehlen" beziehen sich auf den eigenen Bereich.
+- **Fehlende Artikel:** Ein Klick auf „Z fehlen" öffnet die Liste aller Artikel mit Bestand im eigenen Bereich, die noch nicht gezählt sind: Lagerort, Artikelnummer, Bezeichnung, Hersteller, Warengruppe und Bestand. Mit Suche und **Als CSV exportieren**.
+- **Einreichen:** Wenn alles gezählt ist, „Fertig (zur Prüfung)" bzw. **Einreichen**. Danach kann der Mitarbeiter bis zur Freigabe nichts mehr ändern. Lager-Mitarbeiter reichen nur ihren eigenen Lagerbereich ein, die anderen zählen weiter.
+
+> Mitarbeiter buchen nie selbst. Gebucht wird ausschließlich vom Manager.
+
+### 9.4 Prüfen und buchen pro Mitarbeiter (Manager)
+
+In der laufenden Inventur zeigt der Bereich **Status pro Mitarbeiter** jeden zugeordneten Mitarbeiter mit seinem Bereich und Status:
+
+| Status | Bedeutung |
+|--------|-----------|
+| Nicht gestartet | Noch keine Position erfasst |
+| Läuft | Mindestens eine Position erfasst |
+| Eingereicht | Mitarbeiter ist fertig und wartet auf Prüfung |
+| Gebucht | Differenzen wurden gebucht |
+
+Aktionen pro Mitarbeiter:
+
+- **Prüfen & buchen:** zeigt die offenen Differenzen (Soll, gezählt, Differenz) und bucht sie sofort auf das Fahrzeug bzw. den Lagerort. Ein Mitarbeiter kann gebucht werden, während andere noch zählen.
+- **Fehlende Artikel:** dieselbe Liste wie beim Mitarbeiter, mit CSV-Export.
+- **Freigeben:** Der Mitarbeiter darf wieder zählen (z. B. für Nachzählungen). Eine spätere Buchung bucht nur die Änderung seit der letzten Buchung.
+
+Wichtig beim Buchen:
+
+- **Keine Doppelbuchung:** Jede Position bucht nur die Änderung seit ihrer letzten Buchung. Die Buchung läuft ganz oder gar nicht – bei einem Fehler wird nichts gebucht.
+- **Nicht gezählte Artikel** werden nur angezeigt und exportiert, aber **nie automatisch auf 0 gebucht**. Ihr Bestand bleibt unverändert.
+- **Zu wenig Bestand:** Soll mehr ausgebucht werden als vorhanden ist (z. B. weil seit dem Zählen Teile verbraucht wurden), wird nur der vorhandene Bestand ausgebucht (Bestand danach 0). Die betroffenen Artikel werden nach dem Buchen angezeigt.
+- Buchen und Freigeben werden im Systemprotokoll festgehalten.
+
+### 9.5 Erfasste Positionen und Export
+
+- Manager sehen in „Erfasste Positionen" die Spalte **Erfasst von** und können **Nach Benutzer gruppieren**. Positionen aus der Zeit vor v4.10 erscheinen als „Unbekannt". Gespeichert wird nur die Benutzer-ID (DSGVO); angezeigt wird der aktuelle Anzeigename.
+- **Benutzer für Export:** Der Export enthält genau den Bereich des gewählten Mitarbeiters. Ohne Auswahl wird alles exportiert. Techniker exportieren nur ihr eigenes Fahrzeug. CSV nur für Manager, Excel für alle.
+
+### 9.6 Finalisieren (Manager)
+
+- **Finalisieren & buchen** schließt die Inventur ab und bucht nur noch, was nicht schon pro Mitarbeiter gebucht wurde.
+- Abgeschlossene Inventuren unterliegen der Aufbewahrungspflicht (§ 257 HGB, § 147 AO) und können nicht manuell gelöscht werden.
+- Excel-Export und Inventurprotokoll stehen weiterhin zur Verfügung.
 
 ---
 
@@ -701,6 +754,12 @@ A: Die PDF-Datei muss im konfigurierten Ordner liegen (`{NL-CODE}_{Name}/{YYYY}/
 
 **F: Nach einem Hyreka-Import ist der Bestand weg.**  
 A: Der Import erstellt neue Artikel-UUIDs. Bestehende Backups müssen nach dem Import über die Backup-Seite wiederhergestellt werden; das System mappt Bestände automatisch über den Artikelcode.
+
+**F: „Prüfen & buchen" meldet „Nicht genug Bestand auf dem Fahrzeug".**  
+A: Seit v4.10 bricht die Buchung in diesem Fall nicht mehr ab: Es wird nur der vorhandene Bestand ausgebucht und die betroffenen Artikel werden angezeigt. Das Soll bei Fahrzeugen kommt immer aus dem Fahrzeugbestand. Bei älteren Versionen wurde nichts gebucht (die Buchung läuft ganz oder gar nicht).
+
+**F: Ein Mitarbeiter sieht in der Inventur die Positionen eines Kollegen.**  
+A: Seit v4.10 sieht jeder nur seinen eigenen Bereich (Techniker: Fahrzeug, Lager-Mitarbeiter: zugeordnete Lager inkl. Unter-Lagerorte). Prüfe unter **Benutzer**, welches Fahrzeug bzw. welche Lager dem Mitarbeiter zugeordnet sind.
 
 **F: Wie viele Benutzer / Artikel werden unterstützt?**  
 A: Das System ist für bis zu ~200 gleichzeitige Benutzer und ~200.000 Artikel optimiert (DB-Indizes, Connection-Pool, Eager→Lazy Loading). Bei höherer Last empfiehlt sich Redis für Socket.io-Scaling.
