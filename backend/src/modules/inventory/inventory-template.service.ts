@@ -37,7 +37,7 @@ const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
       { token: "{{session.startedAt}}", description: "Startzeit der Inventur" },
       { token: "{{session.completedAt}}", description: "Abschlusszeit der Inventur (falls vorhanden)" },
       { token: "{{session.createdBy}}", description: "Benutzer, der die Inventur gestartet hat" },
-      { token: "{{session.lineCount}}", description: "Anzahl der gezÃ¤hlten Positionen" },
+      { token: "{{session.lineCount}}", description: "Anzahl der gezählten Positionen" },
     ],
   },
   {
@@ -54,7 +54,7 @@ const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
   },
   {
     category: "Fahrzeug",
-    description: "Informationen zum ersten erkannten Fahrzeug (Inventuren sollten pro Fahrzeug durchgefÃ¼hrt werden).",
+    description: "Informationen zum ersten erkannten Fahrzeug (Inventuren sollten pro Fahrzeug durchgeführt werden).",
     placeholders: [
       { token: "{{session.vehicle.licensePlate}}", description: "Kennzeichen des Fahrzeugs" },
       { token: "{{session.vehicle.description}}", description: "Beschreibung / Name des Fahrzeugs" },
@@ -68,13 +68,13 @@ const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
     category: "Summen",
     placeholders: [
       { token: "{{totals.expected}}", description: "Summe aller erwarteten Mengen" },
-      { token: "{{totals.counted}}", description: "Summe aller gezÃ¤hlten Mengen" },
-      { token: "{{totals.difference}}", description: "Gesamtdifferenz (gezÃ¤hlt âˆ’ erwartet)" },
+      { token: "{{totals.counted}}", description: "Summe aller gezählten Mengen" },
+      { token: "{{totals.difference}}", description: "Gesamtdifferenz (gezählt − erwartet)" },
     ],
   },
   {
     category: "Position (Zeile)",
-    description: "Diese Platzhalter dÃ¼rfen nur innerhalb der Tabellenzeile mit {{line.*}} verwendet werden.",
+    description: "Diese Platzhalter dürfen nur innerhalb der Tabellenzeile mit {{line.*}} verwendet werden.",
     placeholders: [
       { token: "{{line.index}}", description: "Laufende Positionsnummer (beginnend bei 1)" },
       { token: "{{line.globalIndex}}", description: "Fortlaufende Positionsnummer über alle Gruppen" },
@@ -85,8 +85,8 @@ const PLACEHOLDER_GROUPS: PlaceholderGroup[] = [
       { token: "{{line.item.productGroup}}", description: "Warengruppe" },
       { token: "{{line.vehicle}}", description: "Kennzeichen / Fahrzeug" },
       { token: "{{line.expected}}", description: "Erwartete Menge der Position" },
-      { token: "{{line.counted}}", description: "GezÃ¤hlte Menge" },
-      { token: "{{line.difference}}", description: "Differenz (gezÃ¤hlt âˆ’ erwartet)" },
+      { token: "{{line.counted}}", description: "Gezählte Menge" },
+      { token: "{{line.difference}}", description: "Differenz (gezählt − erwartet)" },
       { token: "{{line.note}}", description: "Bemerkung zur Position" },
     ],
   },
@@ -763,7 +763,7 @@ export class InventoryTemplateService {
       }
 
       const groupHeaderRow = sheet.addRow([
-        `${group.manufacturer} â€“ ${group.productGroup}`,
+        `${group.manufacturer} – ${group.productGroup}`,
       ]);
       sheet.mergeCells(groupHeaderRow.number, 1, groupHeaderRow.number, sheet.columnCount);
       groupHeaderRow.font = { bold: true, size: 12 };
@@ -844,11 +844,11 @@ export class InventoryTemplateService {
       [`Fahrzeug: ${vehiclePlate}`],
       [
         `Zeitraum: ${session.startedAt.toLocaleString("de-DE")} ${
-          session.completedAt ? `â€“ ${session.completedAt.toLocaleString("de-DE")}` : ""
+          session.completedAt ? `– ${session.completedAt.toLocaleString("de-DE")}` : ""
         }`,
       ],
       [
-        `Positionen: ${sessionCtx?.lineCount ?? 0} | Erwartet: ${totalsCtx?.expected ?? 0} | GezÃ¤hlt: ${
+        `Positionen: ${sessionCtx?.lineCount ?? 0} | Erwartet: ${totalsCtx?.expected ?? 0} | Gezählt: ${
           totalsCtx?.counted ?? 0
         } | Differenz: ${totalsCtx?.difference ?? 0}`,
       ],

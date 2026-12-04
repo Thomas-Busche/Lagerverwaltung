@@ -43,8 +43,9 @@ const ResetPasswordPage: React.FC = () => {
       return;
     }
 
-    if (newPassword.length < 8) {
-      setError('Passwort muss mindestens 8 Zeichen lang sein');
+    // Same rule as the server (reset-password.dto.ts), so the user sees it before submitting
+    if (!/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,}$/.test(newPassword)) {
+      setError('Passwort muss mindestens 12 Zeichen lang sein und einen Großbuchstaben, eine Zahl und ein Sonderzeichen enthalten');
       return;
     }
 
@@ -135,7 +136,7 @@ const ResetPasswordPage: React.FC = () => {
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
           disabled={loading}
-          helperText="Mindestens 8 Zeichen"
+          helperText="Mindestens 12 Zeichen, mit Großbuchstabe, Zahl und Sonderzeichen"
         />
 
         <TextField
@@ -159,7 +160,7 @@ const ResetPasswordPage: React.FC = () => {
           type="submit"
           variant="contained"
           fullWidth
-          disabled={loading || newPassword !== confirmPassword || newPassword.length < 8}
+          disabled={loading || newPassword !== confirmPassword || newPassword.length < 12}
           sx={{ mt: 3, mb: 2 }}
         >
           {loading ? <CircularProgress size={24} /> : 'Passwort zurücksetzen'}
