@@ -5,6 +5,25 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.10.1] – 2026-12-04 · In-App-Update funktioniert wieder
+
+**Kurz:** Das Update über „Wartung & Update“ scheiterte seit 4.8.0 mit „Image-Pull fehlgeschlagen“, und selbst nach einem erfolgreichen Download wäre der Neustart abgebrochen. Beides ist behoben, und die echte Fehlermeldung bleibt jetzt sichtbar.
+
+**Nach dem Update (einmalig, von Hand):** neue `docker-compose.main.yml` auf den Server kopieren, `.env` für die App lesbar machen (`sudo chgrp 1001 .env && sudo chmod 640 .env`, auf Synology vorher `sudo synoacltool -del .env`), dann `sudo docker compose -f docker-compose.main.yml pull` und `up -d`. Ab dann geht das Update wieder aus der App.
+
+### Fehlerbehebung
+- **Fehlermeldung bleibt sichtbar:** Nach einem fehlgeschlagenen Update zeigt die Seite die echte Ursache und das komplette Update-Log. Bisher verschwand das Log, und „Prüfen“ überschrieb die Meldung. Das Update-Log steht zusätzlich in `docker logs` des Backends.
+- **Vorab-Prüfung:** Vor dem Download prüft die App, ob sie Compose-Datei und `.env` lesen darf und ob der Docker-Proxy die nötigen Befehle erlaubt, und sagt genau, was auf dem Server zu tun ist.
+- **Neustart erreicht Docker wieder:** Der Hilfs-Container für den Neustart hing im falschen Netzwerk und erreichte den Docker-Proxy nicht. Er nutzt jetzt das Netzwerk und Image des laufenden Backends (statt des alten `sirbuschi2003`-Images).
+- **Neustart bricht nicht mehr ab:** Statt alle Dienste mit `--force-recreate` neu zu erstellen (dabei wurde auch der Docker-Proxy neu gestartet, über den der Neustart läuft), werden nur `backend` und `frontend` neu gestartet, mit bis zu drei Versuchen.
+- **Nur die Programm-Images:** Das Update lädt nur noch `backend` und `frontend`. MySQL, Caddy und Co. werden nicht mehr bei Docker Hub abgefragt (Download-Limit).
+
+### Technik
+- `docker-compose.main.yml`: Socket-Proxy mit `NETWORKS: 1` und `VOLUMES: 1` (für `docker compose up`), `BACKEND_IMAGE` auf `ghcr.io/thomas-busche/...`.
+- Status-API: neues Feld `updateError`, getrennt vom Fehler der Versionsprüfung.
+
+---
+
 ## [4.10.0] – 2026-12-04 · Inventur pro Mitarbeiter: zählen, prüfen und buchen
 
 > **Kurz:** Mehrere Mitarbeiter zählen gleichzeitig in einer Inventur, jeder nur in seinem Bereich (Fahrzeug und/oder Lager). Der Admin prüft und bucht pro Mitarbeiter. Nicht gezählte Artikel werden nur angezeigt, nie automatisch auf 0 gebucht. Niederlassungen sind auch in der Inventur strikt getrennt.

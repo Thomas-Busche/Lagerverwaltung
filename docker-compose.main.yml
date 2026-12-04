@@ -11,8 +11,9 @@ services:
       CONTAINERS: 1
       IMAGES: 1
       POST: 1
-      NETWORKS: 0
-      VOLUMES: 0
+      # NETWORKS/VOLUMES: noetig fuer "docker compose up" beim In-App-Update
+      NETWORKS: 1
+      VOLUMES: 1
       BUILD: 0
       COMMIT: 0
       CONFIGS: 0
@@ -105,7 +106,7 @@ services:
       # Update-Funktion: Projekt- und Compose-Datei-Pfad fuer docker compose pull/up
       COMPOSE_PROJECT_NAME: lagerverwaltung
       COMPOSE_FILE_PATH: /workspace/docker-compose.main.yml
-      BACKEND_IMAGE: ghcr.io/sirbuschi2003/lagerverwaltung-backend:latest
+      BACKEND_IMAGE: ghcr.io/thomas-busche/lagerverwaltung-backend:latest
       # HOST_PROJECT_PATH: Pfad auf dem HOST-System (Fallback falls Docker-Label-Erkennung fehlschlägt)
       # Wird normalerweise automatisch via "com.docker.compose.project.working_dir" Label erkannt.
       HOST_PROJECT_PATH: ${HOST_PROJECT_PATH:-}

@@ -2297,6 +2297,8 @@ export interface UpdateStatus {
   updatePhase: UpdatePhase;
   updateStartedAt: string | null;
   updateLog: string[];
+  /** Error of the last update run (separate from the version-check error). */
+  updateError: string | null;
   instanceId: string;
 }
 

@@ -1,6 +1,8 @@
 import { spawn } from "child_process";
+import { access, constants } from "fs/promises";
 import * as https from "https";
 import { hostname } from "os";
+import { dirname, join } from "path";
 
 import { Injectable, Logger } from "@nestjs/common";
 
@@ -23,6 +25,8 @@ export interface UpdateStatus {
   updatePhase: UpdatePhase;
   updateStartedAt: Date | null;
   updateLog: string[];
+  /** Error of the last update run. Kept apart from `error` (version check) so a re-check does not hide it. */
+  updateError: string | null;
   instanceId: string; // Ändert sich bei jedem Neustart des Backends → Frontend erkennt Neustart
 }
 
@@ -51,6 +55,7 @@ export class UpdateService {
       updatePhase: "idle",
       updateStartedAt: null,
       updateLog: [],
+      updateError: null,
       instanceId,
     };
   }
@@ -153,18 +158,16 @@ export class UpdateService {
     }
 
     const projectName = process.env.COMPOSE_PROJECT_NAME || "lagerverwaltung";
-    const backendImage =
-      process.env.BACKEND_IMAGE ||
-      "ghcr.io/sirbuschi2003/lagerverwaltung-backend:latest";
 
     this.cachedStatus = {
       ...this.cachedStatus,
       updateRunning: true,
       updatePhase: "starting",
       updateStartedAt: new Date(),
-      updateLog: ["Update gestartet…"],
-      error: null,
+      updateLog: [],
+      updateError: null,
     };
+    this.addLog("Update gestartet…");
 
     // Sicherheits-Timeout nach 10 Minuten
     setTimeout(() => {
@@ -174,53 +177,90 @@ export class UpdateService {
           ...this.cachedStatus,
           updateRunning: false,
           updatePhase: "error",
-          error: "Update-Timeout nach 10 Minuten – bitte manuell prüfen.",
+          updateError: "Update-Timeout nach 10 Minuten – bitte manuell prüfen.",
         };
       }
     }, 10 * 60 * 1000);
 
     setImmediate(() => {
-      void this.runUpdate(projectName, backendImage);
+      void this.runUpdate(projectName);
     });
 
     return { message: "Update wird eingespielt. Die Container werden in Kürze neu gestartet." };
   }
 
-  private async runUpdate(projectName: string, backendImage: string): Promise<void> {
+  private failUpdate(message: string): void {
+    this.addLog(`FEHLER: ${message}`);
+    this.cachedStatus = {
+      ...this.cachedStatus,
+      updateRunning: false,
+      updatePhase: "error",
+      updateError: message,
+    };
+  }
+
+  /**
+   * Checks the two things that broke the in-app update silently before:
+   * the compose files must be readable by the non-root app user, and the
+   * socket proxy must allow the endpoints "docker compose up" needs.
+   */
+  private async preflight(): Promise<string | null> {
+    const composeFile = process.env.COMPOSE_FILE_PATH || "/workspace/docker-compose.main.yml";
+    try {
+      await access(composeFile, constants.R_OK);
+    } catch {
+      return `Compose-Datei ${composeFile} ist im Container nicht lesbar. Im Projektordner auf dem Server prüfen, ob docker-compose.main.yml existiert und lesbar ist.`;
+    }
+    const envFile = join(dirname(composeFile), ".env");
+    const envExists = await access(envFile, constants.F_OK).then(() => true, () => false);
+    if (envExists && !(await access(envFile, constants.R_OK).then(() => true, () => false))) {
+      return "Die .env im Projektordner ist für die App nicht lesbar (Container-Benutzer 1001). Auf dem Server im Projektordner ausführen: sudo chgrp 1001 .env && sudo chmod 640 .env (auf Synology vorher die Zugriffsliste entfernen: sudo synoacltool -del .env)";
+    }
+    for (const [cmd, name] of [["docker network ls -q", "NETWORKS"], ["docker volume ls -q", "VOLUMES"]] as const) {
+      const { code, stderr } = await this.execShell(`${cmd} >/dev/null`);
+      if (code !== 0) {
+        if (/403|forbidden/i.test(stderr)) {
+          return `Der Docker-Socket-Proxy verbietet ${name}. In docker-compose.main.yml beim Dienst socket-proxy NETWORKS: 1 und VOLUMES: 1 setzen, dann einmal von Hand aktualisieren (sudo docker compose -f docker-compose.main.yml pull && sudo docker compose -f docker-compose.main.yml up -d).`;
+        }
+        return `Docker ist aus dem Container nicht erreichbar (${cmd}): ${stderr.trim() || `Exit-Code ${code}`}`;
+      }
+    }
+    return null;
+  }
+
+  private async runUpdate(projectName: string): Promise<void> {
     // ── Phase 1: Host-Pfad ermitteln ────────────────────────────
     this.addLog("Ermittle Host-Projektpfad…");
     const hostProjectPath = process.env.HOST_PROJECT_PATH || await this.getHostProjectPath();
 
     if (!hostProjectPath) {
-      this.addLog("FEHLER: Host-Projektpfad nicht ermittelbar.");
-      this.addLog("Lösung: HOST_PROJECT_PATH=/pfad/zum/projekt in .env eintragen.");
-      this.cachedStatus = {
-        ...this.cachedStatus,
-        updateRunning: false,
-        updatePhase: "error",
-        error: "HOST_PROJECT_PATH nicht ermittelbar. Bitte in .env setzen.",
-      };
+      this.failUpdate("HOST_PROJECT_PATH nicht ermittelbar. Bitte HOST_PROJECT_PATH=/pfad/zum/projekt in .env setzen.");
       return;
     }
     this.addLog(`Host-Pfad: ${hostProjectPath}`);
+
+    this.addLog("Prüfe Voraussetzungen…");
+    const preflightError = await this.preflight();
+    if (preflightError) {
+      this.failUpdate(preflightError);
+      return;
+    }
 
     // ── Phase 2: Images pullen ───────────────────────────────────
     this.cachedStatus = { ...this.cachedStatus, updatePhase: "pulling" };
     this.addLog("Neue Images werden von GHCR heruntergeladen…");
 
+    // Only the app images change with a release. Pulling every service also hit
+    // Docker Hub for mysql/caddy and failed the whole update on its rate limit.
     const pullOk = await this.runCompose(
       hostProjectPath, projectName,
-      ["pull"],
+      ["pull", "backend", "frontend"],
       (line) => this.addLog(line),
     );
 
     if (!pullOk) {
-      this.cachedStatus = {
-        ...this.cachedStatus,
-        updateRunning: false,
-        updatePhase: "error",
-        error: "Image-Pull fehlgeschlagen. Bitte Logs prüfen.",
-      };
+      const reason = this.cachedStatus.updateLog.slice(-3).join(" · ");
+      this.failUpdate(`Image-Pull fehlgeschlagen: ${reason}`);
       return;
     }
     this.addLog("Images bereit.");
@@ -238,17 +278,20 @@ export class UpdateService {
     // NIS2-002: Kein direkter Socket-Mount – DOCKER_HOST via Socket-Proxy weitergeben.
     const safePath = this.shellEscapePath(hostProjectPath);
     const dockerHost = process.env.DOCKER_HOST ?? "unix:///var/run/docker.sock";
+    const { image: backendImage, network: helperNetwork } = await this.getOwnContainerInfo(projectName);
+    this.addLog(`Helper: Image ${backendImage}, Netzwerk ${helperNetwork}`);
     // Kein --rm mehr: monitorHelperContainer() braucht den Container nach Ende
     // noch fuer "docker wait"/"docker logs" (Exit-Code + Ausgabe) und raeumt ihn
     // danach selbst per "docker rm -f" auf.
     const helperCmd = [
       "docker run -d",
-      `--network ${projectName}_lagerverwaltung`,
+      // Same network as the socket proxy, otherwise DOCKER_HOST does not resolve.
+      `--network ${this.shellEscapePath(helperNetwork)}`,
       `-e DOCKER_HOST=${dockerHost}`,
       `-v ${safePath}:${safePath}:ro`,
       `-e COMPOSE_PROJECT_NAME=${projectName}`,
       "--name lager-update-helper",
-      backendImage,
+      this.shellEscapePath(backendImage),
       `sh /app/update.sh ${safePath}`,
     ].join(" ");
 
@@ -323,7 +366,7 @@ export class UpdateService {
             ...this.cachedStatus,
             updateRunning: false,
             updatePhase: "error",
-            error: `Helper-Container fehlgeschlagen (Exit-Code ${exitCode}). Siehe Update-Log für Details.`,
+            updateError: `Helper-Container fehlgeschlagen (Exit-Code ${exitCode}). Siehe Update-Log für Details.`,
           };
         }
         void this.execShell("docker rm -f lager-update-helper 2>/dev/null || true");
@@ -428,7 +471,35 @@ export class UpdateService {
     });
   }
 
+  /**
+   * Image and socket-proxy network of the running backend container. The helper
+   * needs both: the same image (update.sh) and a network where the proxy resolves.
+   */
+  private async getOwnContainerInfo(projectName: string): Promise<{ image: string; network: string }> {
+    const fallbackImage = process.env.BACKEND_IMAGE || "ghcr.io/thomas-busche/lagerverwaltung-backend:latest";
+    const fallbackNetwork = `${projectName}_socket_proxy_net`;
+    const out = await new Promise<string>((resolve) => {
+      const child = spawn(
+        "sh",
+        ["-c", `docker inspect "${hostname()}" --format '{{.Config.Image}}|{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}'`],
+        { stdio: ["ignore", "pipe", "ignore"] },
+      );
+      let data = "";
+      child.stdout?.on("data", (d: Buffer) => (data += d.toString()));
+      child.on("close", () => resolve(data.trim()));
+      child.on("error", () => resolve(""));
+    });
+    const [image, networkList = ""] = out.split("|");
+    const networks = networkList.split(" ").filter(Boolean);
+    return {
+      image: image || fallbackImage,
+      network: networks.find((n) => n.includes("socket_proxy")) ?? fallbackNetwork,
+    };
+  }
+
   private addLog(line: string): void {
+    // Also to stdout, so "docker logs" shows the update even after the page is gone.
+    this.logger.log(`[update] ${line}`);
     this.cachedStatus = {
       ...this.cachedStatus,
       updateLog: [...this.cachedStatus.updateLog.slice(-29), line],
