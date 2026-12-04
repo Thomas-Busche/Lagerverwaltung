@@ -24,6 +24,7 @@ const buildLine = (overrides: Partial<InventoryLine> = {}): InventoryLine =>
 describe("InventoryBookingService", () => {
   let recordMovement: jest.Mock;
   let update: jest.Mock;
+  let find: jest.Mock;
   let service: InventoryBookingService;
   let manager: EntityManager;
 
@@ -31,7 +32,8 @@ describe("InventoryBookingService", () => {
     recordMovement = jest.fn().mockResolvedValue(undefined);
     update = jest.fn().mockResolvedValue(undefined);
     service = new InventoryBookingService({ recordMovement } as unknown as StockService);
-    manager = { update } as unknown as EntityManager;
+    find = jest.fn().mockResolvedValue([{ quantity: 100 }]);
+    manager = { update, find } as unknown as EntityManager;
   });
 
   it("books the full difference of a line that was never booked", async () => {
@@ -44,7 +46,7 @@ describe("InventoryBookingService", () => {
       manager,
     );
     expect(line.bookedDelta).toBe(-3);
-    expect(result).toEqual({ bookedLineCount: 1, bookedDeltaSum: -3 });
+    expect(result).toEqual({ bookedLineCount: 1, bookedDeltaSum: -3, limitedItemCodes: [] });
   });
 
   it("does not book a line twice", async () => {
@@ -66,6 +68,28 @@ describe("InventoryBookingService", () => {
       manager,
     );
     expect(update).toHaveBeenCalledWith(expect.anything(), { id: "line-1" }, { bookedDelta: 1 });
+  });
+
+  it("books out at most the remaining stock instead of failing", async () => {
+    find.mockResolvedValue([{ quantity: 1 }]);
+    const line = buildLine({ vehicle: { id: "vehicle-1" } as never });
+
+    const result = await service.bookOpenDeltas(manager, [line], "session-1", "Inventur 2026");
+
+    expect(recordMovement).toHaveBeenCalledWith(expect.objectContaining({ type: "CHECKOUT", quantity: 1 }), manager);
+    expect(line.bookedDelta).toBe(-3);
+    expect(result).toEqual({ bookedLineCount: 1, bookedDeltaSum: -1, limitedItemCodes: ["A-1"] });
+  });
+
+  it("skips the movement when nothing is left in stock", async () => {
+    find.mockResolvedValue([]);
+    const line = buildLine();
+
+    const result = await service.bookOpenDeltas(manager, [line], "session-1", "Inventur 2026");
+
+    expect(recordMovement).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(expect.anything(), { id: "line-1" }, { bookedDelta: -3 });
+    expect(result.limitedItemCodes).toEqual(["A-1"]);
   });
 
   it("rejects differences without a stock location before booking anything", async () => {

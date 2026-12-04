@@ -270,18 +270,29 @@ export class InventoryService {
 
     await this.ensureVehicleEditable(dto.sessionId, dto.vehicleId || vehicle?.id || null);
 
+    // Vehicle lines: the expected quantity is the stock on that vehicle (0 if the item is not on it).
+    // Never take the client value here, it may come from warehouse stock and would book out parts the vehicle never had.
+    const expectedQuantity = vehicle ? await this.vehicleStockQuantity(item.id, vehicle.id) : dto.expectedQuantity;
+
     const line = this.linesRepository.create({
       session,
       item,
       vehicle: vehicle,
       location: location,
       countedQuantity: dto.countedQuantity,
-      expectedQuantity: dto.expectedQuantity,
+      expectedQuantity,
       note: dto.note ?? undefined,
       countedByUserId: countedByUserId ?? null,
     });
 
     return this.linesRepository.save(line);
+  }
+
+  private async vehicleStockQuantity(itemId: string, vehicleId: string): Promise<number> {
+    const levels = await this.stockLevelsRepository.find({
+      where: { item: { id: itemId }, vehicle: { id: vehicleId } },
+    });
+    return levels.reduce((sum, level) => sum + (level.quantity ?? 0), 0);
   }
 
   async completeSession(dto: CompleteInventoryDto) {

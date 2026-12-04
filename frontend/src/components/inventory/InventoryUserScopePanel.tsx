@@ -136,10 +136,15 @@ const InventoryUserScopePanel = ({ sessionId, isSessionDraft, onChanged }: Inven
       setBusyUserId(review.userId);
       const result = await bookInventoryUserScope(sessionId, review.userId);
       setStatuses(result.statuses);
+      const limited = result.limitedItemCodes ?? [];
+      const limitedText =
+        limited.length > 0
+          ? ` Bei ${limited.length} Artikel(n) war weniger Bestand da als ausgebucht werden sollte, Bestand auf 0 gesetzt: ${limited.join(", ")}.`
+          : "";
       setNotice(
-        result.bookedLineCount > 0
+        (result.bookedLineCount > 0
           ? `${review.displayName}: ${result.bookedLineCount} Differenz(en) gebucht.`
-          : `${review.displayName}: keine offenen Differenzen, als geprüft markiert.`,
+          : `${review.displayName}: keine offenen Differenzen, als geprüft markiert.`) + limitedText,
       );
       setReview(null);
       setError(null);

@@ -274,6 +274,11 @@ const InventoryPage = () => {
       return vehicleEntry.quantity;
     }
 
+    // Counting a vehicle: an item that is not on the vehicle is expected 0, never the warehouse stock.
+    if (selectedVehicle ?? defaultVehicle) {
+      return 0;
+    }
+
     // Lager-Inventur (kein Fahrzeug): Bestand aus locationStock (aggregiert über alle Lagerorte)
     const locationTotal = locationStock
       .filter((s: StockLevelDto) => s.item.id === item.id)
@@ -283,7 +288,7 @@ const InventoryPage = () => {
     }
 
     return 0;
-  }, [vehicleStock, locationStock]);
+  }, [vehicleStock, locationStock, selectedVehicle, defaultVehicle]);
 
   // Synchronisiere Offline-Inventur-Positionen
   const syncOfflineInventoryLines = async () => {
