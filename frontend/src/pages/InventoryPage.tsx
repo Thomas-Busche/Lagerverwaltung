@@ -485,8 +485,10 @@ const InventoryPage = () => {
     void loadSessions();
     if (items.length < 1000) void forceLoadItems({ limit: 200000 });
     if (vehicles.length === 0) void loadVehicles();
-    if (users.length === 0) void loadUsers();
-  }, [loadSessions, forceLoadItems, loadVehicles, loadUsers, items.length, vehicles.length, users.length]);
+    // The user list (assignment, export and status per user) is only used by managers;
+    // /users is restricted to the MANAGER role, other roles would just log a 403.
+    if (isManager && users.length === 0) void loadUsers();
+  }, [loadSessions, forceLoadItems, loadVehicles, loadUsers, items.length, vehicles.length, users.length, isManager]);
 
   useEffect(() => {
     if (selectedVehicle?.id) {
@@ -774,17 +776,22 @@ const InventoryPage = () => {
     setConfirmOpen(true);
   };
 
-  const handleSubmitWithChoice = async (applyAdjustments: boolean, vehicleId?: string) => {
+  const handleSubmitWithChoice = (applyAdjustments: boolean, vehicleId?: string) => {
     if (!finalizeTargetSession) return;
 
     const confirmation = applyAdjustments
       ? "Inventur einreichen und Differenzen buchen? Danach ist keine Bearbeitung mehr möglich bis zur Freigabe durch den Manager."
-      : "Inventur zur Prüfung einreichen (ohne automatische Buchung)?";
+      : "Inventur zur Prüfung einreichen? Danach ist keine Bearbeitung mehr möglich bis zur Freigabe durch den Admin.";
 
-    if (!window.confirm(confirmation)) {
-      return;
-    }
+    // In-app confirmation instead of window.confirm, which some mobile browsers/PWAs suppress
+    setConfirmTitle("Inventur einreichen");
+    setConfirmMessage(confirmation);
+    setPendingAction(() => () => void submitWithChoice(applyAdjustments, vehicleId));
+    setConfirmOpen(true);
+  };
 
+  const submitWithChoice = async (applyAdjustments: boolean, vehicleId?: string) => {
+    if (!finalizeTargetSession) return;
     try {
       setLoading(true);
       const checksum = calculateSessionChecksum(finalizeTargetSession);
@@ -2256,6 +2263,12 @@ const InventoryPage = () => {
             </Box>
           )}
 
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+              {error}
+            </Alert>
+          )}
+
           {differencesLoading ? (
             <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
               Lade Differenzen...
@@ -2353,13 +2366,16 @@ const InventoryPage = () => {
             ) : (
               <>
                 <Button
-                  variant="outlined"
+                  variant={isManager ? "outlined" : "contained"}
                   onClick={() => handleSubmitWithChoice(false)}
                   disabled={isLoading || differencesLoading}
                   fullWidth={isMobileView}
                 >
-                  Nur einreichen
+                  {isManager ? "Nur einreichen" : "Einreichen"}
                 </Button>
+                {/* Booking is the admin's job ("Prüfen & buchen" per employee) */}
+                {isManager && (
+                <>
                 <Button
                   variant="contained"
                   color="success"
@@ -2383,6 +2399,8 @@ const InventoryPage = () => {
                     Durch Delta-Buchungen werden nur Änderungen seit der letzten Buchung erfasst. Keine Doppelbuchungen möglich.
                   </Typography>
                 </Alert>
+                </>
+                )}
               </>
             )}
           </Stack>

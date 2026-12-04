@@ -104,6 +104,7 @@ export class StockService {
   // Throttle restock sync to at most once every 30 seconds per branch
   private restockSyncLastRun = new Map<string, number>();
   private readonly RESTOCK_SYNC_THROTTLE_MS = 30_000;
+  private restockSyncRunning = false;
 
   constructor(
     @InjectRepository(StockLevel)
@@ -584,9 +585,7 @@ export class StockService {
         (level) => level.item && level.vehicle && level.targetQuantity > 0 && level.quantity < level.targetQuantity,
       );
       // Fire-and-forget — do not block the response
-      Promise.all(levelsWithShortage.map((level) => this.syncRestockRequest(level.id))).catch((err) =>
-        this.logger.warn("Background restock sync error", err),
-      );
+      void this.runBackgroundRestockSync(levelsWithShortage.map((level) => level.id));
     }
 
     const requestsQb = this.restockRepository
@@ -990,6 +989,28 @@ export class StockService {
   // Synchronisation wurde dann still uebersprungen, ohne Fehler. Ergebnis:
   // eine offene Anforderung blieb nach dem Wiederauffuellen des Bestands
   // faelschlich auf PENDING stehen, obwohl Soll=Ist bereits erreicht war.
+  /**
+   * Syncs restock requests one after another. Running them all in parallel (one transaction per
+   * stock level) used to flood the DB connection pool, so other requests timed out meanwhile.
+   */
+  private async runBackgroundRestockSync(stockLevelIds: string[]): Promise<void> {
+    if (this.restockSyncRunning) {
+      return;
+    }
+    this.restockSyncRunning = true;
+    try {
+      for (const stockLevelId of stockLevelIds) {
+        try {
+          await this.syncRestockRequest(stockLevelId);
+        } catch (err) {
+          this.logger.warn(`Background restock sync error (stockLevel ${stockLevelId})`, err);
+        }
+      }
+    } finally {
+      this.restockSyncRunning = false;
+    }
+  }
+
   private async syncRestockRequest(stockLevelId: string, externalManager?: EntityManager) {
     if (externalManager) {
       const stockLevel = await externalManager.findOne(StockLevel, {
