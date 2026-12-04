@@ -326,7 +326,7 @@ const AdminMaintenancePage = () => {
           stopPolling();
           setUpdateStarting(false);
           setWaitingForRestart(false);
-          setUpdateError(status.error || 'Update fehlgeschlagen.');
+          setUpdateError(status.updateError || 'Update fehlgeschlagen.');
           return;
         }
       } catch {
@@ -697,8 +697,33 @@ const AdminMaintenancePage = () => {
         {/* Fehler-Anzeige */}
         {(updateError || (updateStatus?.updatePhase === 'error' && !isUpdating)) && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {updateError || updateStatus?.error || 'Update fehlgeschlagen'}
+            {updateError || updateStatus?.updateError || 'Update fehlgeschlagen'}
           </Alert>
+        )}
+
+        {/* Log des fehlgeschlagenen Updates bleibt sichtbar, damit die Ursache lesbar ist */}
+        {!isUpdating && updateStatus?.updatePhase === 'error' && updateStatus.updateLog.length > 0 && (
+          <Box sx={{
+            bgcolor: 'background.default',
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 1,
+            p: 1.5,
+            mb: 2,
+            maxHeight: 240,
+            overflowY: 'auto',
+            fontFamily: 'monospace',
+            fontSize: '0.75rem',
+          }}>
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+              Update-Log
+            </Typography>
+            {updateStatus.updateLog.map((line, i) => (
+              <Typography key={i} variant="caption" display="block" sx={{ fontFamily: 'monospace', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                {line}
+              </Typography>
+            ))}
+          </Box>
         )}
 
         {/* Normal-Ansicht (kein Update aktiv) */}

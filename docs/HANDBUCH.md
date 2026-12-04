@@ -872,6 +872,13 @@ Nur der Super-Administrator. Menü → **Wartung & Update**.
 
 Datenbank-Änderungen laufen beim Start automatisch, vorher wird automatisch ein Backup angelegt.
 
+**Wenn das Update fehlschlägt:** Die Fehlermeldung und das **Update-Log** bleiben auf der Seite stehen. Häufige Ursachen und Lösungen:
+
+- „Die .env im Projektordner ist für die App nicht lesbar“: Die IT führt auf dem Server im Projektordner aus: `sudo chgrp 1001 .env && sudo chmod 640 .env`. Auf einer Synology vorher die Zugriffsliste entfernen: `sudo synoacltool -del .env`.
+- „Der Docker-Socket-Proxy verbietet NETWORKS/VOLUMES“: Die aktuelle `docker-compose.main.yml` auf den Server kopieren und einmal von Hand aktualisieren (Kapitel 21.3).
+
+Das Update lädt nur die Programm-Images (backend, frontend) neu und startet nur diese beiden Dienste neu. Änderungen an der `docker-compose.main.yml` oder an Caddy spielt die IT von Hand ein.
+
 ### 20.2 Weitere Werkzeuge
 
 - **Datenbank-Wartung**: prüft auf Unstimmigkeiten und zeigt sie mit Schweregrad an.
@@ -1000,6 +1007,14 @@ App erreichbar unter: `https://localhost:8443`
 
 Alternativ kann das Update direkt über die Web-Oberfläche ausgelöst werden:  
 **Wartung & Update → Software-Update** (nur Super-Administrator, Kapitel 20)
+
+> **Wichtig ab v4.10.1:** Das Update aus der Web-Oberfläche braucht die neue `docker-compose.main.yml` (Socket-Proxy mit `NETWORKS: 1` und `VOLUMES: 1`) und eine `.env`, die der App-Benutzer (Gruppe 1001) lesen darf. Einmalig von Hand einspielen:
+> ```bash
+> sudo synoacltool -del .env      # nur auf Synology, falls ls -la ein „+“ zeigt
+> sudo chgrp 1001 .env && sudo chmod 640 .env
+> sudo docker compose -f docker-compose.main.yml pull
+> sudo docker compose -f docker-compose.main.yml up -d
+> ```
 
 > **Wichtig ab v4.8:** `docker-compose.main.yml` und `deploy/caddy/Caddyfile.main` gehören zusammen und müssen **immer gemeinsam** auf die NAS kopiert werden, nie nur eine der beiden Dateien.
 >

@@ -44,27 +44,40 @@ fi
 log "Compose-Datei gefunden."
 
 # ── Container neu starten ─────────────────────────────────────
-log "Starte Container neu (--force-recreate --remove-orphans)..."
+# Nur backend und frontend neu erstellen (--no-deps): Nur deren Images aendern
+# sich mit einem Release. Frueher lief "up -d --force-recreate" fuer alle
+# Dienste und erstellte dabei auch den socket-proxy neu, ueber den dieser
+# Helper selbst mit Docker spricht - das brach das Update mittendrin ab.
+# Auch ohne --force-recreate kann eine andere Compose-Version im Container
+# den Proxy als "geaendert" ansehen, darum werden die Dienste explizit genannt.
+log "Starte backend und frontend mit den neuen Images neu..."
 
-if ${DC} \
-    -p "${PROJECT_NAME}" \
-    -f "${COMPOSE_FILE}" \
-    --project-directory "${PROJECT_PATH}" \
-    up -d \
-    --force-recreate \
-    --remove-orphans \
-    2>&1; then
+UP_OK=0
+for ATTEMPT in 1 2 3; do
+    if ${DC} \
+        -p "${PROJECT_NAME}" \
+        -f "${COMPOSE_FILE}" \
+        --project-directory "${PROJECT_PATH}" \
+        up -d \
+        --no-deps \
+        backend frontend \
+        2>&1; then
+        UP_OK=1
+        break
+    fi
+    log "Versuch ${ATTEMPT} fehlgeschlagen, neuer Versuch in 5 Sekunden..."
+    sleep 5
+done
 
+if [ "${UP_OK}" = "1" ]; then
     log "Alle Container erfolgreich neu gestartet."
 else
-    EXIT_CODE=$?
-    log "FEHLER: 'up -d' schlug fehl (Exit-Code: ${EXIT_CODE})."
+    log "FEHLER: 'up -d' schlug dreimal fehl."
     log "Versuche Fallback: direkten 'docker restart' fuer jeden Container..."
 
     # Fallback: Container einzeln per docker restart neu starten
     # Benennung: <projektname>-<service>-1 (docker compose v2) oder <projektname>_<service>_1 (v1)
     for SERVICE in backend frontend caddy; do
-        # Probiere beide Namenskonventionen
         for CNAME in \
             "${PROJECT_NAME}-${SERVICE}-1" \
             "${PROJECT_NAME}_${SERVICE}_1" \
@@ -76,6 +89,7 @@ else
         done
     done
     log "Fallback abgeschlossen."
+    exit 1
 fi
 
 log "================================================="
