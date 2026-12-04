@@ -1337,7 +1337,12 @@ export const fetchInventoryUserReview = async (sessionId: string, userId: string
 export const bookInventoryUserScope = async (
   sessionId: string,
   userId: string,
-): Promise<{ bookedLineCount: number; bookedDeltaSum: number; statuses: InventoryUserStatusDto[] }> => {
+): Promise<{
+  bookedLineCount: number;
+  bookedDeltaSum: number;
+  limitedItemCodes?: string[];
+  statuses: InventoryUserStatusDto[];
+}> => {
   const response = await api.patch(`/inventory/sessions/${sessionId}/users/${userId}/book`);
   return response.data;
 };

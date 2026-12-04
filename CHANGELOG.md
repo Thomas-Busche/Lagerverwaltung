@@ -21,6 +21,9 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 ### Fehlerbehebung
 - **Keine Doppelbuchungen mehr:** Alle Inventur-Buchungen (pro Mitarbeiter, pro Fahrzeug, beim Einreichen und beim Finalisieren) buchen jetzt nur die Änderung seit der letzten Buchung je Position und laufen in einer Transaktion. Vorher konnte „Einreichen & buchen" der ganzen Inventur bereits einzeln gebuchte Fahrzeuge erneut buchen, und nach „Freigeben" eines gebuchten Fahrzeugs konnte die nächste Buchung die vorherige wieder umkehren.
 
+- **Fahrzeug-Inventur, falscher Soll-Bestand:** Wurde auf einem Fahrzeug ein Artikel gezählt, der laut System gar nicht auf dem Fahrzeug ist, stand als Soll der Lagerbestand (z. B. Regal). „Prüfen & buchen“ wollte dann Ware ausbuchen, die das Fahrzeug nie hatte, und brach mit „Nicht genug Bestand auf dem Fahrzeug. Verfügbar: 0.“ ab (es wurde nichts gebucht). Der Soll-Bestand für Fahrzeug-Positionen kommt jetzt immer vom Server aus dem Fahrzeugbestand (0, wenn der Artikel nicht auf dem Fahrzeug ist). Die Migration `FixVehicleInventoryExpectedQuantity` setzt betroffene, noch nicht gebuchte Positionen offener Inventuren auf Soll 0.
+- **Buchung bricht nicht mehr ab, wenn Bestand fehlt:** Ist beim Buchen weniger Bestand da als ausgebucht werden soll (z. B. weil seit dem Zählen Teile verbraucht wurden), wird nur der vorhandene Bestand ausgebucht (Bestand danach 0). Die betroffenen Artikel werden nach dem Buchen angezeigt und in der Bewegung vermerkt.
+
 ### Technik
 - Neue Tabelle `inventory_user_status` (Migration `CreateInventoryUserStatus`), gespeichert wird nur die Benutzer-ID.
 - Neue Routen: `GET /inventory/sessions/:id/user-statuses`, `PATCH .../users/:userId/book` und `PATCH .../users/:userId/reopen` (nur Manager) sowie `GET .../users/:userId/review` (Manager für alle, andere nur für sich selbst). Buchen und Freigeben werden im Systemprotokoll festgehalten.

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 
+import { StockLevel } from "../stock/entities/stock-level.entity";
 import { StockService } from "../stock/stock.service";
 
 import { InventoryLine } from "./entities/inventory-line.entity";
@@ -8,6 +9,8 @@ import { InventoryLine } from "./entities/inventory-line.entity";
 export interface InventoryBookingResult {
   bookedLineCount: number;
   bookedDeltaSum: number;
+  /** Items whose stock was lower than the difference to book out; booked down to 0 only. */
+  limitedItemCodes: string[];
 }
 
 /**
@@ -55,29 +58,60 @@ export class InventoryBookingService {
     }
 
     let bookedDeltaSum = 0;
+    const limitedItemCodes: string[] = [];
     for (const line of linesToBook) {
       const deltaToBook = InventoryBookingService.openDelta(line);
       const previouslyBooked = line.bookedDelta ?? 0;
       const currentDelta = previouslyBooked + deltaToBook;
+      const target = InventoryBookingService.bookingTarget(line);
 
-      await this.stockService.recordMovement(
-        {
-          itemId: line.item.id,
-          ...InventoryBookingService.bookingTarget(line),
-          type: deltaToBook > 0 ? "CHECKIN" : "CHECKOUT",
-          quantity: Math.abs(deltaToBook),
-          occurredAt: new Date().toISOString(),
-          note: `Inventur ${sessionName}: Delta ${deltaToBook > 0 ? "+" : ""}${deltaToBook} (vorher: ${previouslyBooked}, neu: ${currentDelta})`,
-          source: `inventory:${sessionId}:${line.id}`,
-        },
-        manager,
-      );
+      // Stock may have been booked out since counting (e.g. parts used during the inventory).
+      // Stock cannot go negative, so book out at most what is still there instead of failing.
+      let quantity = Math.abs(deltaToBook);
+      if (deltaToBook < 0) {
+        const available = await this.availableStock(manager, line.item.id, target);
+        if (available < quantity) {
+          quantity = available;
+          limitedItemCodes.push(line.item?.code ?? line.id);
+        }
+      }
 
+      if (quantity > 0) {
+        const limitedNote = quantity < Math.abs(deltaToBook) ? `, begrenzt auf Bestand ${quantity}` : "";
+        await this.stockService.recordMovement(
+          {
+            itemId: line.item.id,
+            ...target,
+            type: deltaToBook > 0 ? "CHECKIN" : "CHECKOUT",
+            quantity,
+            occurredAt: new Date().toISOString(),
+            note: `Inventur ${sessionName}: Delta ${deltaToBook > 0 ? "+" : ""}${deltaToBook} (vorher: ${previouslyBooked}, neu: ${currentDelta}${limitedNote})`,
+            source: `inventory:${sessionId}:${line.id}`,
+          },
+          manager,
+        );
+        bookedDeltaSum += deltaToBook > 0 ? quantity : -quantity;
+      }
+
+      // The line counts as booked even when limited: the remaining stock is 0 either way.
       line.bookedDelta = currentDelta;
       await manager.update(InventoryLine, { id: line.id }, { bookedDelta: currentDelta });
-      bookedDeltaSum += deltaToBook;
     }
 
-    return { bookedLineCount: linesToBook.length, bookedDeltaSum };
+    return { bookedLineCount: linesToBook.length, bookedDeltaSum, limitedItemCodes };
+  }
+
+  private async availableStock(
+    manager: EntityManager,
+    itemId: string,
+    target: { vehicleId?: string; locationId?: string } | null,
+  ): Promise<number> {
+    if (!target) return 0;
+    const levels = await manager.find(StockLevel, {
+      where: target.vehicleId
+        ? { item: { id: itemId }, vehicle: { id: target.vehicleId } }
+        : { item: { id: itemId }, location: { id: target.locationId } },
+    });
+    return levels.reduce((sum, level) => sum + level.quantity, 0);
   }
 }
