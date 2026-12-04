@@ -4,7 +4,7 @@ import { Injectable, NotFoundException, ConflictException, BadRequestException, 
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, EntityManager, In, IsNull, Repository } from "typeorm";
+import { DataSource, EntityManager, In, Repository } from "typeorm";
 
 import { ItemsService } from "../items/items.service";
 import { LogLevel, LogCategory } from "../logging/entities/system-log.entity";
@@ -84,17 +84,11 @@ export class InventoryService {
     this.hmacSecret = `inventory-checksum-v1:${secret}`;
   }
 
-  /**
-   * Sessions mit branchId=null werden vom Super-Admin (branchId=null) angelegt und sind
-   * niederlassungsübergreifend sichtbar — daher IS NULL immer mit einschließen, nicht nur
-   * exakte Gleichheit prüfen. Analog zu delivery-notes.service.ts.
-   */
-  private sessionWhereForBranch(id: string, branchId?: string | null): Record<string, unknown>[] | Record<string, unknown> {
+  // Branches are strictly separated: a branch user only sees sessions of their own branch.
+  // Users without a branch (super admin) see all sessions.
+  private sessionWhereForBranch(id: string, branchId?: string | null): Record<string, unknown> {
     if (!branchId) return { id };
-    return [
-      { id, branchId },
-      { id, branchId: IsNull() },
-    ];
+    return { id, branchId };
   }
 
   async findSessions(branchId?: string | null, requestingUserId?: string, isManager?: boolean) {
@@ -107,7 +101,7 @@ export class InventoryService {
       .orderBy("session.startedAt", "DESC");
 
     if (branchId) {
-      qb.andWhere("(session.branchId = :branchId OR session.branchId IS NULL)", { branchId });
+      qb.andWhere("session.branchId = :branchId", { branchId });
     }
 
     const sessions = await qb.getMany();
@@ -225,6 +219,7 @@ export class InventoryService {
   }
 
   async startSession(dto: StartInventoryDto & { branchId?: string | null }) {
+    const branchId = await this.resolveSessionBranch(dto.branchId ?? null, dto.assignedUserIds ?? []);
     const session = this.sessionsRepository.create({
       name: dto.name,
       createdBy: dto.createdBy,
@@ -232,10 +227,32 @@ export class InventoryService {
       startedAt: dto.startedAt ? new Date(dto.startedAt) : new Date(),
       completedAt: null,
       status: InventorySessionStatus.DRAFT,
-      branchId: dto.branchId ?? null,
+      branchId,
       assignedUserIds: dto.assignedUserIds?.length ? dto.assignedUserIds : null,
     });
     return this.sessionsRepository.save(session);
+  }
+
+  /**
+   * Every session belongs to exactly one branch. Branch users start sessions for their own branch
+   * and can only assign users of that branch. A super admin (no branch) gets the branch of the
+   * assigned users, which must all belong to the same branch.
+   */
+  private async resolveSessionBranch(creatorBranchId: string | null, assignedUserIds: string[]): Promise<string | null> {
+    const assignedUsers = assignedUserIds.length
+      ? await this.usersRepository.find({ where: { id: In(assignedUserIds) }, select: ["id", "branchId"] })
+      : [];
+    const assignedBranchIds = new Set(assignedUsers.map((user) => user.branchId ?? null));
+    if (creatorBranchId) {
+      if (assignedUsers.some((user) => user.branchId !== creatorBranchId)) {
+        throw new BadRequestException("Es können nur Benutzer der eigenen Niederlassung zugeordnet werden.");
+      }
+      return creatorBranchId;
+    }
+    if (assignedBranchIds.size > 1) {
+      throw new BadRequestException("Die zugeordneten Benutzer gehören zu verschiedenen Niederlassungen. Bitte pro Niederlassung eine eigene Inventur starten.");
+    }
+    return assignedUsers[0]?.branchId ?? null;
   }
 
   async recordLine(dto: RecordInventoryLineDto, branchId?: string | null, countedByUserId?: string | null) {
@@ -295,11 +312,11 @@ export class InventoryService {
     return levels.reduce((sum, level) => sum + (level.quantity ?? 0), 0);
   }
 
-  async completeSession(dto: CompleteInventoryDto) {
+  async completeSession(dto: CompleteInventoryDto, branchId?: string | null) {
     // Prüfe, ob Session editierbar ist
-    await this.ensureSessionIsEditable(dto.sessionId);
+    await this.ensureSessionIsEditable(dto.sessionId, branchId);
 
-    const session = await this.sessionsRepository.findOne({ where: { id: dto.sessionId } });
+    const session = await this.sessionsRepository.findOne({ where: this.sessionWhereForBranch(dto.sessionId, branchId) });
     if (!session) {
       throw new NotFoundException("Inventory session not found");
     }
@@ -308,7 +325,7 @@ export class InventoryService {
     return this.sessionsRepository.save(session);
   }
 
-  async deleteLine(lineId: string) {
+  async deleteLine(lineId: string, branchId?: string | null) {
     const line = await this.linesRepository.findOne({
       where: { id: lineId },
       relations: ["session"],
@@ -317,8 +334,8 @@ export class InventoryService {
       throw new NotFoundException("Inventory line not found");
     }
 
-    // Prüfe, ob Session editierbar ist
-    await this.ensureSessionIsEditable(line.session.id);
+    // Prüfe, ob Session editierbar ist (und zur Niederlassung gehört)
+    await this.ensureSessionIsEditable(line.session.id, branchId);
     await this.ensureVehicleEditable(line.session.id, line.vehicle?.id || null);
 
     await this.linesRepository.remove(line);
@@ -371,8 +388,8 @@ export class InventoryService {
   /**
    * Entfernt einen Artikel komplett aus dem Fahrzeugbestand (l�scht InventoryLine f�r vehicleId+itemId)
    */
-  async removeVehicleStock(dto: RemoveVehicleStockDto) {
-    await this.ensureSessionIsEditable(dto.sessionId);
+  async removeVehicleStock(dto: RemoveVehicleStockDto, branchId?: string | null) {
+    await this.ensureSessionIsEditable(dto.sessionId, branchId);
     await this.ensureVehicleEditable(dto.sessionId, dto.vehicleId);
 
     // Suche alle InventoryLines f�r dieses Fahrzeug und Item

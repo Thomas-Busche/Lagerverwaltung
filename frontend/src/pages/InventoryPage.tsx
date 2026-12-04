@@ -1412,7 +1412,8 @@ const InventoryPage = () => {
                     />
                   )}
 
-                  {vehicleStatuses && vehicleStatuses.length > 0 && (!isManager || vehicleStatuses.some((vs: any) => !vehicleIdsCoveredByUsers.has(vs.vehicleId))) && (
+                  {/* Warehouse users have no vehicle and must not see the vehicles of others */}
+                  {vehicleStatuses && vehicleStatuses.length > 0 && (isManager || !!defaultVehicle) && (!isManager || vehicleStatuses.some((vs: any) => !vehicleIdsCoveredByUsers.has(vs.vehicleId))) && (
                     <Box sx={{ mt: 2, p: 2, bgcolor: 'background.default', borderRadius: 1 }}>
                       <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
                         {isTechnician ? 'Status meines Fahrzeugs:' : isManager ? 'Fahrzeuge ohne zugeordneten Mitarbeiter:' : 'Status pro Fahrzeug:'}
