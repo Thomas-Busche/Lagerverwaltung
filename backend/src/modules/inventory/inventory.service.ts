@@ -411,7 +411,7 @@ export class InventoryService {
   async submitSession(sessionId: string, username: string, userContext?: InventoryUserContext, dto?: SubmitInventoryDto) {
     const session = await this.sessionsRepository.findOne({
       where: this.sessionWhereForBranch(sessionId, userContext?.branchId),
-      relations: ["lines", "lines.location"],
+      relations: ["lines", "lines.location", "lines.vehicle", "lines.item"],
     });
 
     if (!session) {

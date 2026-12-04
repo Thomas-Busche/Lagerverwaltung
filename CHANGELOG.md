@@ -40,6 +40,11 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - Statt „Zählt noch“ zeigt der Status jetzt **Nicht gestartet** (noch keine Position erfasst) bzw. **Läuft** (mindestens eine Position erfasst). „Eingereicht“ und „Gebucht“ bleiben unverändert.
 - **Dashboard:** Die Kachel **Offene Inventuren** ist anklickbar und öffnet direkt die Inventur (Desktop und App, für Benutzer mit Inventur-Recht).
 
+### Fehlerbehebung: Techniker können ihre Inventur einreichen
+- Beim Einreichen eines Fahrzeugs kam „Für dieses Fahrzeug liegen keine Inventurzeilen vor“, obwohl gezählt wurde: Der Server hat beim Einreichen die Fahrzeug-Zuordnung der Positionen nicht mitgeladen. Behoben.
+- Fehlermeldungen beim Einreichen erscheinen jetzt im Dialog selbst (vorher dahinter, es sah so aus, als passiere nichts). Die Rückfrage ist ein eigener Dialog statt des Browser-Popups.
+- Mitarbeiter sehen nur noch **Einreichen**. „Einreichen & buchen“ gibt es nur für Admins; gebucht wird über „Prüfen & buchen“ pro Mitarbeiter.
+
 ### Fehlerbehebung: Fehlermeldungen im Systemprotokoll
 - **Fehlbestände (`/stock/shortages`):** Der Hintergrund-Abgleich der Nachfüll-Anforderungen lief für alle Fehlbestände gleichzeitig (je eine Transaktion) und konnte die Datenbankverbindungen kurzzeitig auslasten, sodass andere Anfragen nach 6 Sekunden abbrachen. Er läuft jetzt nacheinander und nie doppelt.
 - **Inventur:** Die Seite lädt die Benutzerliste nur noch für Manager. Andere Rollen haben kein Recht auf `/users`, das erzeugte bisher bei jedem Öffnen einen 403-Eintrag.
