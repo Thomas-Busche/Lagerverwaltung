@@ -5,6 +5,18 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.10.3] – 2026-12-09 · In-App-Update braucht keine Ordnerrechte mehr
+
+**Kurz:** Das Update aus „Wartung & Update“ brach mit „Compose-Datei … ist im Container nicht lesbar“ ab, weil die App (Benutzer 1001) den Projektordner auf dem Server nicht lesen darf. Jetzt laden und starten die Images in einem kurzlebigen Hilfs-Container, die App selbst liest nichts mehr im Projektordner.
+
+**Nach dem Update (einmalig, von Hand):** `sudo docker compose -f docker-compose.main.yml pull` und `up -d`, damit die neue Update-Logik läuft. Danach geht jedes weitere Update aus der App. Die Rechte-Befehle aus 4.10.1 (`chgrp`/`setfacl` auf `.env`) sind nicht mehr nötig.
+
+### Fehlerbehebung
+- **Update ohne Ordnerrechte:** Download (`pull backend frontend`) und Neustart laufen beide im Hilfs-Container. Er läuft als root mit nur lesend eingebundenem Projektordner, so wie `sudo docker compose` von Hand. Die Prüfung „Compose-Datei/.env lesbar“ im Backend entfällt.
+- **Fortschritt:** Das Update-Log zeigt die Ausgabe des Hilfs-Containers (`[helper]`) während Download und Neustart, bei einem Fehler bleibt sie sichtbar.
+
+---
+
 ## [4.10.2] – 2026-12-09 · Unterseiten laden unterwegs ohne Serververbindung
 
 **Kurz:** Techniker mit Mobilfunk, aber ohne Verbindung zum Server, bekamen beim Neuladen einer Unterseite (z. B. „Mein Fahrzeug“, Pull-to-Refresh, App aus dem Hintergrund) minutenlang eine leere Seite bzw. einen Ladefehler. Die App kommt jetzt immer sofort aus dem Offline-Speicher.

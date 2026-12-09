@@ -874,7 +874,7 @@ Datenbank-Änderungen laufen beim Start automatisch, vorher wird automatisch ein
 
 **Wenn das Update fehlschlägt:** Die Fehlermeldung und das **Update-Log** bleiben auf der Seite stehen. Häufige Ursachen und Lösungen:
 
-- „Die .env im Projektordner ist für die App nicht lesbar“: Die IT führt auf dem Server im Projektordner aus: `sudo chgrp 1001 .env && sudo chmod 640 .env`. Auf einer Synology vorher die Zugriffsliste entfernen: `sudo synoacltool -del .env`.
+- „Helper-Container fehlgeschlagen“: Im Update-Log stehen die Zeilen mit `[helper]`. Sie zeigen, ob der Download oder der Neustart gescheitert ist. Ab v4.10.3 braucht die App keine Leserechte mehr auf den Projektordner: Download und Neustart laufen in einem kurzlebigen Hilfs-Container.
 - „Der Docker-Socket-Proxy verbietet NETWORKS/VOLUMES“: Die aktuelle `docker-compose.main.yml` auf den Server kopieren und einmal von Hand aktualisieren (Kapitel 21.3).
 
 Das Update lädt nur die Programm-Images (backend, frontend) neu und startet nur diese beiden Dienste neu. Änderungen an der `docker-compose.main.yml` oder an Caddy spielt die IT von Hand ein.
@@ -1008,10 +1008,8 @@ App erreichbar unter: `https://localhost:8443`
 Alternativ kann das Update direkt über die Web-Oberfläche ausgelöst werden:  
 **Wartung & Update → Software-Update** (nur Super-Administrator, Kapitel 20)
 
-> **Wichtig ab v4.10.1:** Das Update aus der Web-Oberfläche braucht die neue `docker-compose.main.yml` (Socket-Proxy mit `NETWORKS: 1` und `VOLUMES: 1`) und eine `.env`, die der App-Benutzer (Gruppe 1001) lesen darf. Einmalig von Hand einspielen:
+> **Wichtig ab v4.10.3:** Das Update aus der Web-Oberfläche braucht die `docker-compose.main.yml` ab v4.10.1 (Socket-Proxy mit `NETWORKS: 1` und `VOLUMES: 1`). Rechte auf den Projektordner oder die `.env` sind nicht nötig. Version 4.10.3 selbst einmalig von Hand einspielen:
 > ```bash
-> sudo synoacltool -del .env      # nur auf Synology, falls ls -la ein „+“ zeigt
-> sudo chgrp 1001 .env && sudo chmod 640 .env
 > sudo docker compose -f docker-compose.main.yml pull
 > sudo docker compose -f docker-compose.main.yml up -d
 > ```
