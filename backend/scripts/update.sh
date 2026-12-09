@@ -43,6 +43,22 @@ if [ ! -f "${COMPOSE_FILE}" ]; then
 fi
 log "Compose-Datei gefunden."
 
+# ── Neue Images laden ──────────────────────────────────────────
+# Laeuft hier im Helper (als root), nicht im Backend: Das Backend laeuft als
+# uid 1001 und darf den Projektordner auf dem Host oft nicht lesen.
+# Nur backend und frontend - mysql/caddy aendern sich mit einem Release nicht.
+log "Lade neue Images fuer backend und frontend..."
+if ! ${DC} \
+    -p "${PROJECT_NAME}" \
+    -f "${COMPOSE_FILE}" \
+    --project-directory "${PROJECT_PATH}" \
+    pull backend frontend \
+    2>&1; then
+    log "FEHLER: Download der Images fehlgeschlagen."
+    exit 1
+fi
+log "Images bereit."
+
 # ── Container neu starten ─────────────────────────────────────
 # Nur backend und frontend neu erstellen (--no-deps): Nur deren Images aendern
 # sich mit einem Release. Frueher lief "up -d --force-recreate" fuer alle

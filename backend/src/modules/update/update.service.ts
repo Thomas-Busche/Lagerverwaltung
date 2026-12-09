@@ -1,8 +1,6 @@
 import { spawn } from "child_process";
-import { access, constants } from "fs/promises";
 import * as https from "https";
 import { hostname } from "os";
-import { dirname, join } from "path";
 
 import { Injectable, Logger } from "@nestjs/common";
 
@@ -200,22 +198,11 @@ export class UpdateService {
   }
 
   /**
-   * Checks the two things that broke the in-app update silently before:
-   * the compose files must be readable by the non-root app user, and the
-   * socket proxy must allow the endpoints "docker compose up" needs.
+   * Checks that the socket proxy allows the endpoints "docker compose up" needs.
+   * The project folder is not checked here: the backend runs as uid 1001 and must
+   * not depend on host folder permissions. Pull and restart run in the helper.
    */
   private async preflight(): Promise<string | null> {
-    const composeFile = process.env.COMPOSE_FILE_PATH || "/workspace/docker-compose.main.yml";
-    try {
-      await access(composeFile, constants.R_OK);
-    } catch {
-      return `Compose-Datei ${composeFile} ist im Container nicht lesbar. Im Projektordner auf dem Server prüfen, ob docker-compose.main.yml existiert und lesbar ist.`;
-    }
-    const envFile = join(dirname(composeFile), ".env");
-    const envExists = await access(envFile, constants.F_OK).then(() => true, () => false);
-    if (envExists && !(await access(envFile, constants.R_OK).then(() => true, () => false))) {
-      return "Die .env im Projektordner ist für die App nicht lesbar (Container-Benutzer 1001). Auf dem Server im Projektordner ausführen: sudo chgrp 1001 .env && sudo chmod 640 .env (auf Synology vorher die Zugriffsliste entfernen: sudo synoacltool -del .env)";
-    }
     for (const [cmd, name] of [["docker network ls -q", "NETWORKS"], ["docker volume ls -q", "VOLUMES"]] as const) {
       const { code, stderr } = await this.execShell(`${cmd} >/dev/null`);
       if (code !== 0) {
@@ -246,28 +233,12 @@ export class UpdateService {
       return;
     }
 
-    // ── Phase 2: Images pullen ───────────────────────────────────
+    // ── Phase 2: Helper pulls and restarts ──────────────────────
+    // The backend runs as uid 1001 and cannot read the project folder on hosts
+    // where it is root-owned (UGREEN: root 700). The helper runs as root with
+    // the folder mounted read-only and does both pull and "up" (update.sh).
     this.cachedStatus = { ...this.cachedStatus, updatePhase: "pulling" };
-    this.addLog("Neue Images werden von GHCR heruntergeladen…");
-
-    // Only the app images change with a release. Pulling every service also hit
-    // Docker Hub for mysql/caddy and failed the whole update on its rate limit.
-    const pullOk = await this.runCompose(
-      hostProjectPath, projectName,
-      ["pull", "backend", "frontend"],
-      (line) => this.addLog(line),
-    );
-
-    if (!pullOk) {
-      const reason = this.cachedStatus.updateLog.slice(-3).join(" · ");
-      this.failUpdate(`Image-Pull fehlgeschlagen: ${reason}`);
-      return;
-    }
-    this.addLog("Images bereit.");
-
-    // ── Phase 3: Container neu starten ──────────────────────────
-    this.cachedStatus = { ...this.cachedStatus, updatePhase: "restarting" };
-    this.addLog("Starte Helper-Container für Neustart…");
+    this.addLog("Starte Helper-Container (Download und Neustart)…");
 
     // Alten Helper-Container entfernen (verhindert Namenskonflikt)
     await this.execShell("docker rm -f lager-update-helper 2>/dev/null || true");
@@ -285,6 +256,9 @@ export class UpdateService {
     // danach selbst per "docker rm -f" auf.
     const helperCmd = [
       "docker run -d",
+      // Root inside the helper only: it needs to read the host project folder and
+      // .env. It already has Docker access via the proxy, so this grants nothing new.
+      "--user 0:0",
       // Same network as the socket proxy, otherwise DOCKER_HOST does not resolve.
       `--network ${this.shellEscapePath(helperNetwork)}`,
       `-e DOCKER_HOST=${dockerHost}`,
@@ -298,21 +272,10 @@ export class UpdateService {
     const { code: helperCode, stderr: helperErr } = await this.execShell(helperCmd);
 
     if (helperCode === 0) {
-      this.addLog("Helper-Container gestartet. Container werden neu gestartet…");
-      // Der Helper lief bislang komplett "fire-and-forget" (docker run -d) - seine
-      // eigene Ausgabe (z.B. "Compose-Datei nicht gefunden" oder ein Permission-Fehler
-      // beim Lesen des gemounteten Pfads) landete NIE im Update-Log, sondern verschwand
-      // spurlos. Im Erfolgsfall wird dieser Prozess ohnehin gleich durch den
-      // Backend-Neustart beendet, aber falls der Helper VOR dem eigentlichen Neustart
-      // scheitert, macht das den echten Fehler jetzt sichtbar statt "kurz was, dann nichts".
+      this.addLog("Helper-Container gestartet. Neue Images werden heruntergeladen…");
       void this.monitorHelperContainer();
     } else {
-      this.addLog(`Helper-Start fehlgeschlagen (Code ${helperCode}): ${helperErr.trim()}`);
-      this.addLog("Fallback: Direkter detached Neustart…");
-      const fallback = spawn("sh", ["-c",
-        `sh /app/update.sh ${safePath}`,
-      ], { detached: true, stdio: "ignore" });
-      fallback.unref();
+      this.failUpdate(`Helper-Container konnte nicht gestartet werden (Code ${helperCode}): ${helperErr.trim()}`);
     }
   }
 
@@ -331,7 +294,12 @@ export class UpdateService {
         stdio: ["ignore", "pipe", "pipe"],
       });
       logProcess.stdout?.on("data", (d: Buffer) => {
-        d.toString().split("\n").filter((l) => l.trim()).forEach((l) => this.addLog(`[helper] ${l}`));
+        d.toString().split("\n").filter((l) => l.trim()).forEach((l) => {
+          this.addLog(`[helper] ${l}`);
+          if (l.includes("[update] Starte backend und frontend")) {
+            this.cachedStatus = { ...this.cachedStatus, updatePhase: "restarting" };
+          }
+        });
       });
       logProcess.stderr?.on("data", (d: Buffer) => {
         d.toString().split("\n").filter((l) => l.trim()).forEach((l) => this.addLog(`[helper] ${l}`));
@@ -346,7 +314,8 @@ export class UpdateService {
         resolve();
       };
 
-      const timeout = setTimeout(finish, 90_000);
+      // Pull runs in the helper now, so allow more than the restart alone needed.
+      const timeout = setTimeout(finish, 9 * 60_000);
 
       // "docker wait" blockiert bis der Container beendet ist und gibt dessen
       // Exit-Code auf STDOUT aus (nicht ueber den eigenen Prozess-Exit-Code!).
@@ -373,57 +342,6 @@ export class UpdateService {
         finish();
       });
       waitProcess.on("error", finish);
-    });
-  }
-
-  /**
-   * Führt einen Docker-Compose-Befehl aus. Erkennt automatisch ob
-   * 'docker compose' (v2) oder 'docker-compose' (v1) verfügbar ist.
-   */
-  private runCompose(
-    projectPath: string,
-    projectName: string,
-    args: string[],
-    onLog?: (line: string) => void,
-  ): Promise<boolean> {
-    return new Promise((resolve) => {
-      // Compose-Datei: Container-interner Pfad (via Volume-Mount /workspace)
-      const composeFile = process.env.COMPOSE_FILE_PATH || `/workspace/docker-compose.main.yml`;
-
-      // Beim Pull kein --project-directory nötig (keine relativen Pfade relevant)
-      // Beim Up/Down: --project-directory setzen damit ./deploy/caddy korrekt aufgelöst wird
-      const needsProjectDir = args.some(a => ['up', 'down', 'restart'].includes(a));
-      const projectDirFlag = needsProjectDir ? `--project-directory "${projectPath}"` : '';
-
-      const detectCmd = `
-        if docker compose version >/dev/null 2>&1; then
-          DC="docker compose"
-        elif docker-compose --version >/dev/null 2>&1; then
-          DC="docker-compose"
-        else
-          echo "KEIN_COMPOSE" && exit 1
-        fi
-        echo "Compose-Befehl: $DC -p ${projectName} -f ${composeFile} ${projectDirFlag} ${args.join(' ')}"
-        $DC -p "${projectName}" -f "${composeFile}" ${projectDirFlag} ${args.join(" ")} 2>&1
-      `;
-
-      const child = spawn("sh", ["-c", detectCmd], { stdio: ["ignore", "pipe", "pipe"] });
-
-      child.stdout?.on("data", (d: Buffer) => {
-        d.toString().split("\n").filter((l) => l.trim()).forEach((l) => onLog?.(l));
-      });
-      child.stderr?.on("data", (d: Buffer) => {
-        d.toString().split("\n").filter((l) => l.trim()).forEach((l) => onLog?.(l));
-      });
-
-      child.on("close", (code) => {
-        this.logger.log(`Compose ${args.join(" ")} exit=${code}`);
-        resolve(code === 0);
-      });
-      child.on("error", (err) => {
-        onLog?.(`Prozess-Fehler: ${err.message}`);
-        resolve(false);
-      });
     });
   }
 
