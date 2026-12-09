@@ -5,6 +5,16 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.10.2] – 2026-12-09 · Unterseiten laden unterwegs ohne Serververbindung
+
+**Kurz:** Techniker mit Mobilfunk, aber ohne Verbindung zum Server, bekamen beim Neuladen einer Unterseite (z. B. „Mein Fahrzeug“, Pull-to-Refresh, App aus dem Hintergrund) minutenlang eine leere Seite bzw. einen Ladefehler. Die App kommt jetzt immer sofort aus dem Offline-Speicher.
+
+### Fehlerbehebung
+- **App-Shell aus dem Cache:** Seitenaufrufe (außer echten Dateien wie dem Zertifikat-Download) liefern immer die gespeicherte App. Bisher fragte der Service Worker zuerst den Server, ohne Zeitlimit. Mit Mobilfunk hängt diese Anfrage, statt schnell fehlzuschlagen. Neue Versionen kommen weiter über das Service-Worker-Update an (einmal zusätzlich automatisch neu laden).
+- **Offline-Daten greifen wieder:** Der Service Worker antwortet nach 5 s aus seinem Daten-Cache, die App wartet bis 10 s. Bisher brach die App nach 6 s ab, bevor der Cache (8 s) antworten konnte.
+
+---
+
 ## [4.10.1] – 2026-12-04 · In-App-Update funktioniert wieder
 
 **Kurz:** Das Update über „Wartung & Update“ scheiterte seit 4.8.0 mit „Image-Pull fehlgeschlagen“, und selbst nach einem erfolgreichen Download wäre der Neustart abgebrochen. Beides ist behoben, und die echte Fehlermeldung bleibt jetzt sichtbar.

@@ -12,8 +12,12 @@ const IMAGE_CACHE = 'kfz-item-images-v1';
 const DEFAULT_FETCH_TIMEOUT = 2500;
 // A phone that just woke up from the background often needs several seconds for the first
 // request (radio, TLS). Falling back to the cached copy after 3s showed outdated stock
-// until the user reloaded; a real outage still fails fast with a connection error.
-const API_DATA_TIMEOUT = 8000;
+// until the user reloaded. Must stay well below the axios timeout in utils/api.ts:
+// otherwise the app aborts the request before this fallback can answer from the cache.
+const API_DATA_TIMEOUT = 5000;
+const NAVIGATION_TIMEOUT = 3000;
+// Real files served next to the app (certificate download, icons) keep normal navigation.
+const FILE_PATH_PATTERN = /\/[^/]+\.[a-z0-9]+$/i;
 
 const CACHEABLE_APIS = [
   '/api/items',
@@ -185,13 +189,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation (Pull-to-Refresh, Direkt-URL): immer index.html aus Cache liefern
-  if (request.mode === 'navigate') {
+  // Navigation (reload, pull-to-refresh, Android restoring /my-vehicle, deep link): serve the
+  // precached app shell first. Technicians on mobile data report navigator.onLine=true while the
+  // LAN-only server is unreachable; requests then hang instead of failing, so the former
+  // network-first navigation left sub pages blank for minutes (incident 07.–09.12.2026).
+  // New versions still arrive through the service worker update (SKIP_WAITING + reload).
+  if (request.mode === 'navigate' && isAppShellNavigation(url)) {
     event.respondWith(
-      fetch(request).catch(() =>
-        matchPrecache('/index.html').then(
-          (cached) => cached || new Response(OFFLINE_FALLBACK_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
-        )
+      matchPrecache('/index.html').then(
+        (cached) =>
+          cached ||
+          fetchWithTimeout(request, { timeout: NAVIGATION_TIMEOUT }).catch(
+            () => new Response(OFFLINE_FALLBACK_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+          )
       )
     );
     return;
@@ -242,6 +252,14 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // --- Hilfsfunktionen ---
+
+function isAppShellNavigation(url) {
+  return (
+    url.origin === self.location.origin &&
+    !url.pathname.startsWith('/socket.io') &&
+    !FILE_PATH_PATTERN.test(url.pathname)
+  );
+}
 
 function ensureUtf8Headers(response) {
   const contentType = response.headers.get('content-type') || '';

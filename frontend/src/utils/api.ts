@@ -4,7 +4,9 @@ import { isEffectivelyOffline } from "../store/useNetworkStore";
 
 const api = axios.create({
   baseURL: "/api",
-  timeout: 6000, // 6 Sekunden Timeout - Fallback auf Offline-Modus (3s war zu kurz für schlechte WLAN-Verbindungen im Lager)
+  // Must stay above API_DATA_TIMEOUT in sw.js (5s): the service worker answers cacheable GETs
+  // from its offline cache after that, which only helps if axios is still waiting.
+  timeout: 10000,
   // withCredentials: HttpOnly-Cookie (Refresh-Token) wird automatisch mitgesendet
   withCredentials: true,
 });
