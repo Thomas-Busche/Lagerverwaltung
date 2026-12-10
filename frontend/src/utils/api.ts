@@ -2081,6 +2081,10 @@ export const registerPushSubscription = async (subscription: PushSubscriptionPay
   return response.data;
 };
 
+export const unregisterPushEndpoint = async (endpoint: string): Promise<void> => {
+  await api.post("/notifications/unsubscribe", { endpoint });
+};
+
 // Maintenance API
 export interface MaintenanceIssue {
   type: string;

@@ -12,6 +12,7 @@ import useSystemConfigStore from "./store/useSystemConfigStore";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineStatusIndicator } from "./components/OfflineStatusIndicator";
 import RestockNotifier from "./components/RestockNotifier";
+import { claimDeviceForUser } from "./utils/deviceUserData";
 import { PrivacyNoticeDialog } from "./components/PrivacyNoticeDialog";
 import { ThemeProvider as AppThemeProvider, useThemeMode } from "./hooks/useThemeMode";
 import { useNetworkStatus } from "./hooks/useNetworkStatus";
@@ -24,7 +25,15 @@ const AppContent = () => {
   const token = useAuthStore((state) => state.token);
   const hasPermission = useAuthStore((state) => state.hasPermission);
   const refreshAccessToken = useAuthStore((state) => state.refreshAccessToken);
+  const userId = useAuthStore((state) => state.user?.id);
+  const userVehicleId = useAuthStore((state) => state.user?.vehicleId ?? null);
   const { mode, preset } = useThemeMode();
+
+  // Data and pushes kept on this device must belong to the signed-in user (shared phones/PCs).
+  useEffect(() => {
+    if (!userId) return;
+    void claimDeviceForUser({ id: userId, vehicleId: userVehicleId });
+  }, [userId, userVehicleId]);
   
   // Globales Logging aktivieren
   useGlobalLogging();

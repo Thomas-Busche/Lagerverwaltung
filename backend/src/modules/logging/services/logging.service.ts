@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository } from 'typeorm';
+import { Brackets, Like, Repository } from 'typeorm';
 
 import { User } from '../../users/entities/user.entity';
 import { BranchConfig } from '../entities/branch-config.entity';
@@ -473,6 +473,13 @@ export class LoggingService {
     } catch (error) {
       return null;
     }
+  }
+
+  /** Global config entries whose key starts with the given prefix (e.g. all push subscriptions). */
+  async findConfigsByKeyPrefix(prefix: string): Promise<{ key: string; value: string | null }[]> {
+    const escaped = prefix.replace(/[\\%_]/g, (char) => `\\${char}`);
+    const rows = await this.configRepository.find({ where: { key: Like(`${escaped}%`) } });
+    return rows.map((row) => ({ key: row.key, value: row.value ?? null }));
   }
 
   async setConfig(key: string, value: string, description?: string, isSecret = false, branchId?: string | null): Promise<void> {

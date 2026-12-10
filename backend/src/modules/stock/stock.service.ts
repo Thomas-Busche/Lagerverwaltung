@@ -592,8 +592,6 @@ export class StockService {
       .createQueryBuilder("request")
       .leftJoinAndSelect("request.item", "item")
       .leftJoin("item.storageLocation", "itemStorageLocation")
-      .leftJoin("itemStorageLocation.parent", "itemStorageLocationParent")
-      .leftJoin("itemStorageLocationParent.parent", "itemStorageLocationGrandparent")
       .leftJoinAndSelect("request.vehicle", "vehicle")
       .leftJoinAndSelect("request.stockLevel", "stockLevel")
       .leftJoinAndSelect("request.location", "location")
@@ -612,10 +610,10 @@ export class StockService {
       requestsQb.andWhere("vehicle.branchId = :branchId", { branchId });
     }
     if (locationIds?.length) {
-      requestsQb.andWhere(
-        "(itemStorageLocation.id IN (:...locationIds) OR itemStorageLocationParent.id IN (:...locationIds) OR itemStorageLocationGrandparent.id IN (:...locationIds))",
-        { locationIds },
-      );
+      // A warehouse user only sees requests for articles stored in their own warehouse
+      // (e.g. Teilelager vs. Tonerlager), however deep the shelf hierarchy below it is.
+      const warehouseLocationIds = await this.locationsService.getDescendantLocationIdsForRoots(locationIds, branchId);
+      requestsQb.andWhere("itemStorageLocation.id IN (:...warehouseLocationIds)", { warehouseLocationIds });
     }
 
     const requests = await requestsQb.getMany();
