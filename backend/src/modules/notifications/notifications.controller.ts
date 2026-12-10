@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { Request } from "express";
 import type { PushSubscription } from "web-push";
 
@@ -25,6 +25,16 @@ export class NotificationsController {
       return { success: false };
     }
     await this.notificationsService.saveSubscription(userId, body.subscription);
+    return { success: true };
+  }
+
+  /** Called when a user without a vehicle takes over a device: no restock pushes there anymore. */
+  @Post("unsubscribe")
+  async unsubscribe(@Body() body: { endpoint?: unknown }) {
+    if (typeof body?.endpoint !== "string" || !body.endpoint.startsWith("https://")) {
+      throw new BadRequestException("endpoint fehlt");
+    }
+    await this.notificationsService.removeEndpoint(body.endpoint);
     return { success: true };
   }
 }

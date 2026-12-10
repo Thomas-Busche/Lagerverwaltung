@@ -293,6 +293,13 @@ const useAuthStore = create<AuthState>()(
         }
         try {
           const profile = await fetchAuthProfile();
+          // The service worker may answer from a cache another user filled on this device.
+          // Never switch identity to that user (it showed a technician's data in the Tonerlager).
+          const currentUserId = get().user?.id;
+          if (currentUserId && profile.id !== currentUserId) {
+            SecurityLogger.logSecurityEvent('profile_user_mismatch', { userId: currentUserId });
+            return;
+          }
           set({ user: profile, lastActivity: Date.now() });
         } catch (error) {
           if (!navigator.onLine && get().user) {

@@ -17,6 +17,7 @@ interface RestockState {
   loadForVehicle: (vehicleId: string) => Promise<void>;
   loadFleet: (status?: RestockRequestStatus | "OPEN") => Promise<void>;
   updateStatus: (id: string, payload: UpdateRestockStatusRequest) => Promise<RestockRequestDto>;
+  reset: () => void;
 }
 
 const useRestockStore = create<RestockState>((set) => ({
@@ -24,6 +25,7 @@ const useRestockStore = create<RestockState>((set) => ({
   fleetRequests: [],
   isLoadingMy: false,
   isLoadingFleet: false,
+  reset: () => set({ myRequests: [], fleetRequests: [], isLoadingMy: false, isLoadingFleet: false }),
   loadForVehicle: async (vehicleId) => {
     if (isEffectivelyOffline()) {
       set({ myRequests: [], isLoadingMy: false });

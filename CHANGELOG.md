@@ -5,6 +5,18 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.10.4] – 2026-12-10 · Teilelager und Tonerlager wieder sauber getrennt
+
+**Kurz:** Auf einem Gerät, an dem vorher ein Techniker angemeldet war (z. B. ein Handy im Tonerlager), ploppten dessen „Artikel bereitgestellt“-Meldungen weiter auf, und das Dashboard konnte die Fehlteile des Technikers zeigen. Daten und Push-Meldungen auf einem Gerät gehören jetzt immer dem gerade angemeldeten Benutzer.
+
+### Fehlerbehebung
+- **Push pro Benutzer:** Meldet sich ein anderer Benutzer an, wird das Gerät beim vorherigen abgemeldet. Benutzer ohne Fahrzeug (Lager, Büro) bekommen auf ihrem Gerät keine Bereitstellungs-Pushes mehr.
+- **Kein fremdes Profil aus dem Offline-Speicher:** Antwortet der Server langsam, lieferte der Service Worker seit 4.10.2 das gespeicherte Profil, auch wenn es von einem anderen Benutzer stammte. Die App übernimmt nur noch das Profil des angemeldeten Benutzers.
+- **Benutzerwechsel leert Gerätedaten:** Offline-Speicher, Glocke (In-App-Meldungen) und Fehlteil-Listen des vorherigen Benutzers werden beim Wechsel gelöscht. Techniker behalten ihren Offline-Speicher, solange sie selbst angemeldet bleiben.
+- **Fehlteil-Liste pro Lager:** Lager-Benutzer sehen nur Anforderungen für Artikel aus ihrem eigenen Lager, jetzt auch bei Lagerorten in mehr als drei Ebenen.
+
+---
+
 ## [4.10.3] – 2026-12-09 · In-App-Update braucht keine Ordnerrechte mehr
 
 **Kurz:** Das Update aus „Wartung & Update“ brach mit „Compose-Datei … ist im Container nicht lesbar“ ab, weil die App (Benutzer 1001) den Projektordner auf dem Server nicht lesen darf. Jetzt laden und starten die Images in einem kurzlebigen Hilfs-Container, die App selbst liest nichts mehr im Projektordner.

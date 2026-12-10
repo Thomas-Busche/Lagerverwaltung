@@ -56,6 +56,12 @@ export class LocationsService {
   }
 
   async getDescendantLocationIds(warehouseId: string, branchId?: string | null): Promise<string[]> {
+    return this.getDescendantLocationIdsForRoots([warehouseId], branchId);
+  }
+
+  /** All given locations plus every non-vehicle location below them, at any depth. */
+  async getDescendantLocationIdsForRoots(rootIds: string[], branchId?: string | null): Promise<string[]> {
+    if (rootIds.length === 0) return [];
     const params: unknown[] = [];
     let sql = "SELECT id, parentId FROM locations WHERE type != 'VEHICLE'";
     if (branchId) {
@@ -64,7 +70,7 @@ export class LocationsService {
     }
     const all: { id: string; parentId: string | null }[] = await this.repository.query(sql, params);
 
-    const ids = new Set<string>([warehouseId]);
+    const ids = new Set<string>(rootIds);
     let changed = true;
     while (changed) {
       changed = false;

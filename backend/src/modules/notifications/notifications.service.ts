@@ -4,6 +4,8 @@ import * as webpush from "web-push";
 import { LoggingService } from "../logging/services/logging.service";
 import { User } from "../users/entities/user.entity";
 
+const SUBSCRIPTION_KEY_PREFIX = "push.subscription.";
+
 interface StoredSubscription {
   endpoint: string;
   keys: {
@@ -72,7 +74,7 @@ export class NotificationsService {
   }
 
   private configKey(userId: string): string {
-    return `push.subscription.${userId}`;
+    return `${SUBSCRIPTION_KEY_PREFIX}${userId}`;
   }
 
   private isStoredSubscription(entry: unknown): entry is StoredSubscription {
@@ -102,6 +104,9 @@ export class NotificationsService {
 
   async saveSubscription(userId: string, subscription: webpush.PushSubscription): Promise<void> {
     await this.ensureInitialized();
+    // A browser endpoint is one device. When another user signs in there, the previous user's
+    // pushes must stop reaching it (e.g. a technician's "Artikel bereitgestellt" on the Tonerlager PC).
+    await this.removeEndpoint(subscription.endpoint, userId);
     const key = this.configKey(userId);
     const current = await this.getSubscriptions(userId);
 
@@ -118,6 +123,21 @@ export class NotificationsService {
       JSON.stringify(filtered),
       "Push Subscription des Nutzers"
     );
+  }
+
+  /** Detaches a device from every user except `keepForUserId`. */
+  async removeEndpoint(endpoint: string, keepForUserId?: string): Promise<void> {
+    await this.ensureInitialized();
+    const keepKey = keepForUserId ? this.configKey(keepForUserId) : null;
+    const entries = await this.loggingService.findConfigsByKeyPrefix(SUBSCRIPTION_KEY_PREFIX);
+    for (const entry of entries) {
+      if (entry.key === keepKey) continue;
+      const subscriptions = this.parseSubscriptions(entry.value);
+      const remaining = subscriptions.filter((s) => s.endpoint !== endpoint);
+      if (remaining.length === subscriptions.length) continue;
+      await this.loggingService.setConfig(entry.key, JSON.stringify(remaining), "Push Subscription des Nutzers");
+      this.logger.log("Push-Subscription von anderem Benutzer entfernt (Geraetewechsel)");
+    }
   }
 
   async sendRestockApproved(users: User[], payload: { itemCode: string; itemDescription: string; quantity: number; quantityNeeded?: number; vehicle: string; note?: string | null; url?: string; partial?: boolean }): Promise<void> {
