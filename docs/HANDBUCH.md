@@ -1,6 +1,6 @@
 # KFZ Lagerverwaltung – Benutzerhandbuch
 
-**Version 4.11 · Stand: Dezember 2026**
+**Version 4.12 · Stand: Dezember 2026**
 
 Dieses Handbuch erklärt Schritt für Schritt, wie du die Lagerverwaltung bedienst. Du brauchst kein Vorwissen. Jeder Abschnitt beginnt mit einer kurzen Erklärung, wofür die Seite da ist, und zeigt dann die einzelnen Handgriffe.
 
@@ -528,6 +528,7 @@ Bekommt ein Techniker ein neues Fahrzeug, sollen die Teile aus dem alten Wagen m
 | Situation | Richtig ist |
 |-----------|-------------|
 | Techniker bekommt einen anderen Wagen, die Teile ziehen mit um | **Fahrzeug ersetzen** (dieses Kapitel) |
+| Fahrzeug wird ohne Nachfolger abgegeben, z. B. Techniker scheidet aus | **Fahrzeug stilllegen** (Kapitel 10.4) |
 | Kennzeichen wurde falsch eingetippt | Fahrzeug **Bearbeiten** und Kennzeichen korrigieren |
 | Neuer, zusätzlicher Kollege mit eigenem Wagen | **Fahrzeug anlegen** (Kapitel 15.4), optional **Bestand klonen** für die Soll-Mengen |
 | Fahrzeug wurde versehentlich angelegt und nie benutzt | **Löschen** |
@@ -566,7 +567,8 @@ Bereits gebuchte oder abgeschlossene Inventuren stören nicht.
 - Es verschwindet aus allen Auswahllisten (Fahrzeugbestände, Benutzer, Inventur, Bestand klonen), damit niemand versehentlich darauf bucht.
 - Es lässt sich nicht mehr bearbeiten, damit sein Kennzeichen in den alten Inventuren stimmt.
 - In alten Inventuren steht der Techniker in der Übersicht **pro Mitarbeiter** weiter mit dem alten Kennzeichen, Prüfen und Export zeigen die alten Zählungen.
-- Ansehen: unter der Fahrzeugliste das Häkchen **Ersetzte (archivierte) Fahrzeuge anzeigen** setzen. Die Liste zeigt Kennzeichen, Beschreibung, **Ersetzt durch** und **Archiviert am**.
+- Sein Kennzeichen ist wieder frei und kann später einem anderen Fahrzeug gegeben werden (siehe „Kennzeichen kommt wieder“ unten).
+- Ansehen: unter der Fahrzeugliste das Häkchen **Ersetzte und stillgelegte (archivierte) Fahrzeuge anzeigen** setzen. Die Liste zeigt Kennzeichen, Beschreibung, **Ersetzt durch** (oder „stillgelegt“) und **Archiviert am**.
 
 **Handy war offline?** Hat das Handy des Technikers noch Buchungen oder Inventur-Zählungen für das alte Fahrzeug gespeichert, landen sie beim Synchronisieren automatisch auf dem neuen Fahrzeug. Es geht nichts verloren.
 
@@ -575,19 +577,87 @@ Bereits gebuchte oder abgeschlossene Inventuren stören nicht.
 | Meldung | Was tun |
 |---------|---------|
 | „Für H-RR 1471 gibt es noch … nicht gebuchte Inventur-Position(en) (Inventur …)“ | Die genannte Inventur öffnen, beim Techniker **Prüfen & buchen**, dann erneut ersetzen. |
-| „Kennzeichen bereits vergeben“ | Ein anderes aktives Fahrzeug hat dieses Kennzeichen schon. Kennzeichen prüfen. |
-| „Kennzeichen gehört zu einem archivierten Fahrzeug …“ | Das Kennzeichen gehörte einem früher ersetzten Fahrzeug und kann nicht erneut vergeben werden. Zur Unterscheidung z. B. einen Zusatz anhängen. |
+| „Kennzeichen bereits vergeben“ | Ein anderes **aktives** Fahrzeug hat dieses Kennzeichen schon. Kennzeichen prüfen. Archivierte Fahrzeuge blockieren ein Kennzeichen nicht. |
 | „Dieses Fahrzeug wurde bereits ersetzt.“ | Der Wechsel ist schon passiert, z. B. von einem Kollegen. Liste neu laden. |
 
 #### Häufige Fragen
 
 **Kann ich einen Wechsel rückgängig machen?** Nicht über die App. Deshalb vor dem Tippen auf **Ersetzen und Bestand umbuchen** das Kennzeichen prüfen. Im Notfall die IT fragen.
 
-**Der neue Wagen behält das alte Kennzeichen. Was nun?** Das gleiche Kennzeichen kann nicht zweimal vergeben werden. Ändert sich nur der Wagen, nicht das Kennzeichen, ist kein Wechsel in der App nötig: Fahrzeug **Bearbeiten** und die Beschreibung anpassen.
+**Der neue Wagen behält das alte Kennzeichen. Was nun?** Bleiben Techniker und Teile gleich und ändert sich nur der Wagen, ist kein Wechsel in der App nötig: Fahrzeug **Bearbeiten** und die Beschreibung anpassen.
 
 **Sind die Teile wirklich im neuen Wagen?** Die App bucht genau den Bestand um, der im System stand. Weicht das ab, beim nächsten Mal in der Inventur zählen.
 
 > **Das alte Fahrzeug nie löschen.** Beim Löschen verlieren seine Inventuren die Fahrzeug-Zuordnung, Bestand, Inventur-Status und Lagerort gehen verloren. **Auch nicht einfach das Kennzeichen umbenennen**, wenn es ein anderer Wagen ist: Sonst steht die ganze alte Historie samt Inventuren plötzlich unter dem neuen Kennzeichen.
+
+### 10.4 Fahrzeug stilllegen (ohne Nachfolger)
+
+Wird ein Fahrzeug abgegeben und kommt kein neues dafür, z. B. weil ein Techniker ausscheidet, legst du es **still**. Wie beim Ersetzen wird es archiviert, nicht gelöscht: Inventuren und Buchungen bleiben erhalten.
+
+**Wer darf das?** Benutzer mit den Rechten **Fahrzeuge bearbeiten** und **Bestand verwalten/klonen**.
+
+**Vorher:** Wie beim Ersetzen müssen gezählte, aber noch nicht gebuchte Inventur-Positionen des Fahrzeugs erst gebucht werden (Kapitel 11.4).
+
+**Schritt für Schritt:**
+
+1. **Benutzer & Fahrzeuge** → Reiter **Fahrzeuge**.
+2. In der Zeile des Fahrzeugs auf das Ein/Aus-Symbol ⏻ **Fahrzeug stilllegen** tippen.
+3. Wählen, was mit den Teilen passiert:
+   - **Teile ins Lager zurückbuchen** (Standard): Lager auswählen. Das **Teilelager** ist vorausgewählt, wenn es so heißt. Jeder Artikel geht auf seinen eigenen Lagerplatz, wenn der in diesem Lager liegt (z. B. Regal TL-R1), sonst direkt ins Lager.
+   - **Teile auf dem Fahrzeug lassen**: Der Bestand bleibt beim stillgelegten Fahrzeug stehen, z. B. wenn der Wagen mit Teilen verkauft oder später ausgeräumt wird.
+4. **Stilllegen** tippen. Die grüne Meldung zeigt, wie viele Teile zurückgebucht wurden oder auf dem Fahrzeug bleiben.
+
+**Was passiert:**
+
+| | Teile ins Lager | Teile bleiben auf dem Fahrzeug |
+|---|---|---|
+| **Ist-Bestand** | geht ins gewählte Lager, Fahrzeug steht auf 0 | bleibt beim Fahrzeug |
+| **Soll-Mengen** | entfallen | werden auf 0 gesetzt |
+| **Offene Anforderungen** | werden entfernt | werden entfernt |
+| **Techniker** | verliert die Fahrzeug-Zuordnung | verliert die Fahrzeug-Zuordnung |
+| **Bewegungshistorie** | pro Artikel zwei Korrektur-Buchungen „Fahrzeug stillgelegt“ (minus Fahrzeug, plus Lager) | keine Buchung |
+| **Inventuren** | bleiben erhalten | bleiben erhalten |
+
+Das Kennzeichen ist danach wieder frei.
+
+> **Hinweis:** Die Übersicht **pro Mitarbeiter** einer alten Inventur listet nur Mitarbeiter, die gerade ein Fahrzeug oder Lager haben, oder die der Inventur fest zugeordnet waren. Ein ausgeschiedener Techniker ohne Fahrzeug fehlt dort dann. Seine Zählungen sind trotzdem da: in der Gesamtansicht der Inventur und im Export.
+
+### 10.5 Kennzeichen kommt wieder
+
+Ein Kennzeichen ist nur unter den **aktiven** Fahrzeugen einer Niederlassung eindeutig. Ist ein Kennzeichen ein paar Jahre weg und kommt dann an einem anderen Fahrzeug mit einem anderen Techniker zurück, legst du einfach ein neues Fahrzeug mit diesem Kennzeichen an (Kapitel 15.4). Das ist ein eigener Datensatz:
+
+- Die alten Inventuren und Buchungen bleiben beim archivierten Fahrzeug.
+- Das neue Fahrzeug startet leer, mit eigener Historie.
+- In der Liste der archivierten Fahrzeuge und in alten Inventuren unterscheidest du beide über **Beschreibung** und **Archiviert am**.
+
+> **Tipp:** Schreib in die **Beschreibung** immer Techniker und Fahrzeugtyp, z. B. „Müller – Caddy“. Dann sind zwei Fahrzeuge mit gleichem Kennzeichen auch Jahre später klar auseinanderzuhalten.
+
+### 10.6 Wie lange bleiben archivierte Fahrzeuge? Endgültig löschen
+
+Inventuren und Buchungen müssen **10 Jahre** aufbewahrt werden (HGB/GoBD). Deshalb gilt für archivierte Fahrzeuge:
+
+- Die App löscht sie **nie von selbst**.
+- Löschen kann sie ein Administrator (Recht **Fahrzeuge löschen**) von Hand, aber erst **10 Jahre nach der letzten Buchung oder Inventur** des Fahrzeugs. Gezählt wird ab dem spätesten dieser Daten: letzte Buchung auf dem Fahrzeug, letzte Inventur, in der es gezählt wurde, oder Archivierung.
+
+**So siehst du die Frist:** Häkchen **Ersetzte und stillgelegte (archivierte) Fahrzeuge anzeigen**. Die Liste zeigt pro Fahrzeug **Letzte Buchung/Inventur** und **Löschbar ab**. Vorher ist der Löschen-Knopf ausgegraut, der Hinweis beim Darüberfahren nennt das Datum.
+
+**Endgültig löschen:**
+
+1. In der Archivliste beim Fahrzeug auf 🗑 **Endgültig löschen** tippen (nur aktiv, wenn „Löschbar ab“ erreicht ist).
+2. Das Fenster zeigt, was gelöscht wird, und **Endgültig löschen** bestätigen.
+
+**Was dabei gelöscht wird:**
+
+| Wird gelöscht | Bleibt erhalten |
+|---------------|-----------------|
+| Das Fahrzeug und sein Fahrzeug-Lagerort | Die Inventuren selbst (Name, Datum, Status) |
+| Seine Inventurzeilen und sein Inventur-Status | Die Zeilen aller anderen Fahrzeuge und Lager in diesen Inventuren |
+| Alle Buchungen dieses Fahrzeugs in der Bewegungshistorie | Buchungen anderer Fahrzeuge und der Lager |
+| Ein noch auf dem Fahrzeug stehender Restbestand | Ein Nachfolger-Fahrzeug (verliert nur den Verweis auf den Vorgänger) |
+
+Das Löschen lässt sich **nicht rückgängig** machen. Wer die Daten länger braucht, macht vorher eine Datensicherung (Kapitel 18).
+
+> **Warum nicht einfach früher löschen?** Die App lässt es nicht zu: Vor Ablauf der Frist antwortet sie mit „Archivierte Fahrzeuge müssen 10 Jahre aufbewahrt werden. … kann ab … gelöscht werden.“ **Aktive** Fahrzeuge lassen sich weiter sofort löschen, das ist aber nur für versehentlich angelegte gedacht. Ein benutztes Fahrzeug immer **ersetzen** oder **stilllegen**.
 
 ---
 
@@ -712,7 +782,7 @@ Hier steht jede einzelne Buchung: wann, welcher Artikel, wie viel, von wem, mit 
 2. **Fahrzeugbuchungen einschließen** zeigt zusätzlich die Buchungen in Technikerfahrzeugen.
 3. Darüber stehen die Summen **Einbuchungen** und **Ausbuchungen** für den gewählten Zeitraum.
 
-In der Spalte **Quelle** steht, woher eine Buchung kommt, z. B. die Bestellnummer beim Wareneingang, „Bereitgestellt für H-RR 1965“ oder **Fahrzeugwechsel** bei einem ersetzten Fahrzeug (Kapitel 10.3). Gibt es zu einer Vorgangsnummer einen Lieferschein, öffnest du ihn über **Lieferschein öffnen**.
+In der Spalte **Quelle** steht, woher eine Buchung kommt, z. B. die Bestellnummer beim Wareneingang, „Bereitgestellt für H-RR 1965“, **Fahrzeugwechsel** bei einem ersetzten (Kapitel 10.3) oder **Fahrzeug stillgelegt** bei einem stillgelegten Fahrzeug (Kapitel 10.4). Gibt es zu einer Vorgangsnummer einen Lieferschein, öffnest du ihn über **Lieferschein öffnen**.
 
 **Bereinigung (Manager):** Alte Bewegungen löschen (**Lösche Bewegungen vor** einem Datum, optional nur einen **Typ**). Achtung: Buchungen sind steuerlich 10 Jahre aufzubewahren (GoBD). Nur nutzen, wenn du dir sicher bist.
 
@@ -825,7 +895,7 @@ Reiter **Rollen verwalten** → **Rolle anlegen** → **Name** und **Beschreibun
 4. **Speichern**.
 5. Dem Techniker das Fahrzeug zuordnen: Reiter **Benutzer** → Techniker **Bearbeiten** → Feld **Fahrzeug**.
 
-Jedes Kennzeichen gibt es pro Niederlassung nur einmal. Kann ein Fahrzeug nicht gespeichert werden, zeigt das Fenster den Grund an, z. B. „Kennzeichen bereits vergeben“ oder „Bitte eine Niederlassung für das Fahrzeug wählen.“
+Kann ein Fahrzeug nicht gespeichert werden, zeigt das Fenster den Grund an, z. B. „Kennzeichen bereits vergeben“ oder „Bitte eine Niederlassung für das Fahrzeug wählen.“
 
 **Symbole in der Fahrzeugliste:**
 
@@ -833,11 +903,14 @@ Jedes Kennzeichen gibt es pro Niederlassung nur einmal. Kann ein Fahrzeug nicht 
 |--------|----------|
 | ✎ **Bearbeiten** | Kennzeichen oder Beschreibung ändern. Kennzeichen nur bei Tippfehlern ändern. |
 | ⇄ **Fahrzeug ersetzen** | Fahrzeugwechsel eines Technikers mit Umbuchung des Bestands, siehe Kapitel 10.3 |
-| 🗑 **Löschen** | Nur für versehentlich angelegte, nie benutzte Fahrzeuge. Bestand und Inventur-Zuordnung gehen verloren. |
+| ⏻ **Fahrzeug stilllegen** | Fahrzeug ohne Nachfolger abgeben, Teile ins Lager oder auf dem Fahrzeug lassen, siehe Kapitel 10.4 |
+| 🗑 **Löschen** | Nur für versehentlich angelegte, nie benutzte Fahrzeuge. Bestand und Inventur-Zuordnung gehen verloren. Archivierte Fahrzeuge erst nach 10 Jahren, siehe Kapitel 10.6. |
 
 **Bestand klonen**: kopiert die Soll-Mengen eines Fahrzeugs auf ein anderes, z. B. für einen neuen Kollegen mit gleichem Einsatzgebiet. Mit **Ist-Mengen mitkopieren** auch die Mengen, das alte Fahrzeug behält seine aber trotzdem. Für einen Fahrzeugwechsel deshalb immer **Fahrzeug ersetzen** nutzen.
 
-**Ersetzte (archivierte) Fahrzeuge anzeigen**: Häkchen unter der Liste. Zeigt stillgelegte Fahrzeuge mit Nachfolger und Datum (Kapitel 10.3).
+**Ersetzte und stillgelegte (archivierte) Fahrzeuge anzeigen**: Häkchen unter der Liste. Zeigt archivierte Fahrzeuge mit Nachfolger und Datum (Kapitel 10.3 bis 10.6).
+
+Jedes Kennzeichen gibt es unter den **aktiven** Fahrzeugen einer Niederlassung nur einmal. Das Kennzeichen eines archivierten Fahrzeugs kann neu vergeben werden (Kapitel 10.5).
 
 ### 15.5 Datenschutz (DSGVO)
 

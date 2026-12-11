@@ -220,6 +220,26 @@ export interface VehicleDto {
   /** Set once the vehicle was replaced; such vehicles are only listed with includeArchived. */
   archivedAt?: string | null;
   replacedByVehicleId?: string | null;
+  branchId?: string | null;
+  /** Archived only: last booking/inventory and the date from which it may be deleted (10 years later). */
+  lastActivityAt?: string | null;
+  purgeableAt?: string | null;
+}
+
+export type RetireStockHandling = "RETURN_TO_WAREHOUSE" | "KEEP_ON_VEHICLE";
+
+export interface RetireVehicleRequest {
+  stockHandling: RetireStockHandling;
+  warehouseLocationId?: string;
+}
+
+export interface RetireVehicleResult {
+  archived: VehicleDto;
+  returnedPositions: number;
+  returnedQuantity: number;
+  keptQuantity: number;
+  cancelledRequests: number;
+  unassignedUsers: number;
 }
 
 export interface ReplaceVehicleRequest {
@@ -582,6 +602,15 @@ export const replaceVehicle = async (
   payload: ReplaceVehicleRequest,
 ): Promise<ReplaceVehicleResult> => {
   const response = await api.post<ReplaceVehicleResult>(`/vehicles/${id}/replace`, payload);
+  return response.data;
+};
+
+/** Stilllegen: archive without successor; parts go back to a warehouse or stay on the vehicle. */
+export const retireVehicle = async (
+  id: string,
+  payload: RetireVehicleRequest,
+): Promise<RetireVehicleResult> => {
+  const response = await api.post<RetireVehicleResult>(`/vehicles/${id}/retire`, payload);
   return response.data;
 };
 

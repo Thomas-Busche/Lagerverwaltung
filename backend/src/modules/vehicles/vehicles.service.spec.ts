@@ -107,4 +107,11 @@ describe("VehiclesService.replace", () => {
     await expect(service.replace("old", { licensePlate: "H-RR 1472", description: "Neu" }, "b1", "u1"))
       .rejects.toThrow("Kennzeichen bereits vergeben");
   });
+
+  it("allows a plate that only an archived vehicle carries", async () => {
+    const { service } = setup({
+      vehicles: [oldVehicle(), { id: "x", licensePlate: "H-RR 1472", branchId: "b1", archivedAt: new Date() }],
+    });
+    await expect(service.replace("old", { licensePlate: "H-RR 1472", description: "Neu" }, "b1", "u1")).resolves.toBeDefined();
+  });
 });

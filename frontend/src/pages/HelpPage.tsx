@@ -314,7 +314,7 @@ const SECTIONS: HelpSection[] = [
     title: "Fahrzeugbestände & Nachschub",
     icon: <DirectionsCar />,
     roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["fahrzeug", "fleet", "bestand", "kennzeichen", "techniker", "nachschub", "anforderung", "bereitstellen", "klonen", "neues fahrzeug", "fahrzeugwechsel", "ersetzen", "umbuchen", "archiviert"],
+    keywords: ["fahrzeug", "fleet", "bestand", "kennzeichen", "techniker", "nachschub", "anforderung", "bereitstellen", "klonen", "neues fahrzeug", "fahrzeugwechsel", "ersetzen", "umbuchen", "archiviert", "stilllegen", "stillgelegt", "kennzeichen wieder"],
     content: (
       <Box>
         <SectionTitle>Bestände ansehen</SectionTitle>
@@ -348,8 +348,20 @@ const SECTIONS: HelpSection[] = [
           <Step><strong>Techniker</strong>, denen das alte Fahrzeug zugeordnet war, bekommen das neue.</Step>
           <Step><strong>Bewegungshistorie:</strong> pro Artikel zwei Korrektur-Buchungen mit Quelle „Fahrzeugwechsel“ (minus alt, plus neu). Sie zählen nicht als Verbrauch.</Step>
           <Step><strong>Altes Fahrzeug:</strong> archiviert, nicht gelöscht. Es verschwindet aus allen Auswahllisten und ist nicht mehr bearbeitbar. Alte Inventuren zeigen weiter das alte Kennzeichen, auch in der Übersicht pro Mitarbeiter.</Step>
-          <Step><strong>Ansehen:</strong> unter der Fahrzeugliste „Ersetzte (archivierte) Fahrzeuge anzeigen“ (mit Nachfolger und Datum).</Step>
+          <Step><strong>Ansehen:</strong> unter der Fahrzeugliste „Ersetzte und stillgelegte (archivierte) Fahrzeuge anzeigen“ (mit Nachfolger und Datum). Archivierte Fahrzeuge löscht die App nie von selbst.</Step>
+          <Step><strong>Endgültig löschen:</strong> erst 10 Jahre nach der letzten Buchung oder Inventur (Spalte „Löschbar ab“ in der Archivliste). Dann löscht der Papierkorb das Fahrzeug mit seinen Inventurzeilen und Buchungen; die Inventuren selbst und die Zeilen anderer bleiben.</Step>
           <Step><strong>Offline-Handy:</strong> Buchungen und Zählungen, die noch für das alte Fahrzeug gespeichert sind, landen beim Synchronisieren auf dem neuen.</Step>
+        </List>
+        <SectionTitle>Fahrzeug stilllegen (ohne Nachfolger)</SectionTitle>
+        <List dense disablePadding>
+          <Step>Für ein Fahrzeug, das abgegeben wird, ohne dass ein neues kommt, z. B. wenn ein Techniker ausscheidet. Inventur-Zählungen vorher buchen.</Step>
+          <Step>Fahrzeuge → Ein/Aus-Symbol ⏻ <strong>Fahrzeug stilllegen</strong> → wählen: <strong>Teile ins Lager zurückbuchen</strong> (Teilelager ist vorausgewählt; jeder Artikel geht auf seinen Lagerplatz, wenn der in diesem Lager liegt) oder <strong>Teile auf dem Fahrzeug lassen</strong>.</Step>
+          <Step>Das Fahrzeug wird archiviert, der Techniker verliert die Zuordnung, Soll-Mengen und offene Anforderungen entfallen. Inventuren bleiben erhalten.</Step>
+        </List>
+        <SectionTitle>Kennzeichen kommt wieder</SectionTitle>
+        <List dense disablePadding>
+          <Step>Ein Kennzeichen muss nur unter den <strong>aktiven</strong> Fahrzeugen eindeutig sein. Kommt es nach Jahren an einem anderen Fahrzeug zurück, einfach neu anlegen: eigener Datensatz, die alten Inventuren bleiben beim archivierten Fahrzeug.</Step>
+          <Step>Tipp: in die Beschreibung immer Techniker und Fahrzeugtyp schreiben, z. B. „Müller – Caddy“, dann sind gleiche Kennzeichen klar unterscheidbar.</Step>
         </List>
         <Tip>Nur ein Tippfehler im Kennzeichen? Dann <strong>Bearbeiten</strong> statt ersetzen. Ein zusätzlicher Kollege mit eigenem Wagen? <strong>Fahrzeug anlegen</strong> und optional <strong>Bestand klonen</strong>. Der Wechsel lässt sich in der App nicht rückgängig machen, also das neue Kennzeichen vorher prüfen.</Tip>
         <Warn>Das alte Fahrzeug nie löschen: Seine Inventuren verlieren sonst die Fahrzeug-Zuordnung, Bestand und Inventur-Status gehen verloren. Auch nicht einfach das Kennzeichen umbenennen, wenn es ein anderer Wagen ist, sonst steht die ganze alte Historie unter dem neuen Kennzeichen.</Warn>
@@ -576,6 +588,7 @@ const SECTIONS: HelpSection[] = [
           <Step>Speichern klappt nicht? Das Fenster nennt den Grund, z. B. „Kennzeichen bereits vergeben“.</Step>
           <Step><strong>Bestand klonen</strong>: Soll-Mengen von einem Fahrzeug aufs andere kopieren, optional mit Ist-Mengen. Das Quellfahrzeug behält seinen Bestand.</Step>
           <Step><strong>Fahrzeug ersetzen</strong> (⇄): Fahrzeugwechsel eines Technikers. Bestand wird umgebucht, das alte Fahrzeug archiviert. Ausführlich unter „Fahrzeugbestände &amp; Nachschub“.</Step>
+          <Step><strong>Fahrzeug stilllegen</strong> (⏻): Fahrzeug ohne Nachfolger abgeben, Teile ins Lager zurück oder auf dem Fahrzeug lassen.</Step>
           <Step><strong>Löschen</strong> nur für versehentlich angelegte, nie benutzte Fahrzeuge.</Step>
         </List>
         <Warn>Nach 10 falschen Passwörtern ist ein Konto 15 Minuten gesperrt; die Sperre läuft von selbst ab.</Warn>

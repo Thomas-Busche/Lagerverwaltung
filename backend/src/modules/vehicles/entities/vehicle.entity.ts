@@ -24,6 +24,10 @@ export class Vehicle {
   @Column({ type: "char", length: 36, nullable: true, default: null })
   replacedByVehicleId!: string | null;
 
+  /** Not persisted: last booking/inventory of an archived vehicle and when it may be deleted (10 years later). */
+  lastActivityAt?: Date | null;
+  purgeableAt?: Date | null;
+
   @ManyToOne(() => Branch, { nullable: true, onDelete: "RESTRICT", eager: false })
   @JoinColumn({ name: "branchId" })
   branch!: Branch | null;
