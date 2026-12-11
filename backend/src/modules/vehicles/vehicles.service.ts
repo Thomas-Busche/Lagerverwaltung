@@ -203,8 +203,9 @@ export class VehiclesService {
         .set({ vehicle: { id: newVehicle.id }, location: { id: newLocation.id } })
         .where("vehicleId = :id", { id: oldVehicle.id })
         .execute();
+      // restock_requests.location is the warehouse to pick from, not the vehicle: leave it alone.
       await manager.createQueryBuilder().update(RestockRequest)
-        .set({ vehicle: { id: newVehicle.id }, location: { id: newLocation.id } })
+        .set({ vehicle: { id: newVehicle.id } })
         .where("vehicleId = :id", { id: oldVehicle.id })
         .execute();
 

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 
 // Lengths mirror the Vehicle entity columns.
 export class CreateVehicleDto {
@@ -13,7 +13,9 @@ export class CreateVehicleDto {
   description!: string;
 
   // Only honoured for super-admins (no branch in token); ignored for everyone else.
+  // Not @IsUUID: the default branch has the fixed id 00000000-0000-0000-0000-000000000001, which is no valid UUID version.
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(36)
   branchId?: string;
 }
