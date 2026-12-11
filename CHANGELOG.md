@@ -5,6 +5,16 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.10.5] – 2026-12-11 · Fahrzeug anlegen als Super-Admin
+
+**Kurz:** „Fahrzeug anlegen“ brach mit einem Serverfehler ab („Column 'branchId' cannot be null“), wenn ein Super-Admin (Benutzer ohne eigene Niederlassung) angemeldet war. Der Dialog fragt jetzt nach der Niederlassung.
+
+### Fehlerbehebung
+- **Niederlassung beim Anlegen:** Super-Admins wählen im Dialog „Neues Fahrzeug anlegen“ die Niederlassung (bei nur einer Niederlassung ist sie vorausgewählt). Benutzer mit eigener Niederlassung sehen keine Änderung, ihr Fahrzeug landet wie bisher in ihrer Niederlassung.
+- **Klare Fehlermeldung:** Fehlt die Niederlassung, antwortet der Server mit „Bitte eine Niederlassung für das Fahrzeug wählen.“ statt mit einem Datenbankfehler, und der Dialog zeigt die Meldung des Servers an.
+
+---
+
 ## [4.10.4] – 2026-12-10 · Teilelager und Tonerlager wieder sauber getrennt
 
 **Kurz:** Auf einem Gerät, an dem vorher ein Techniker angemeldet war (z. B. ein Handy im Tonerlager), ploppten dessen „Artikel bereitgestellt“-Meldungen weiter auf, und das Dashboard konnte die Fehlteile des Technikers zeigen. Daten und Push-Meldungen auf einem Gerät gehören jetzt immer dem gerade angemeldeten Benutzer.

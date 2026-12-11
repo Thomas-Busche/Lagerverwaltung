@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
 
 import { Permissions } from "../access-control/decorators/permissions.decorator";
@@ -31,7 +31,12 @@ export class VehiclesController {
   @Permissions("vehicles.create")
   create(@Body() data: CreateVehicleDto, @Req() req: Request) {
     // Super-admin (branchId null in token) picks the target branch; everyone else is pinned to their own.
+    // vehicles.branchId is NOT NULL (migration 1741000000001), so a missing branch must fail with a clear 400
+    // instead of a 500 from the database.
     const branchId = req.user?.branchId ?? data.branchId ?? null;
+    if (!branchId) {
+      throw new BadRequestException("Bitte eine Niederlassung für das Fahrzeug wählen.");
+    }
     return this.vehiclesService.create({ licensePlate: data.licensePlate, description: data.description }, branchId);
   }
 

@@ -27,11 +27,12 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import useVehiclesStore from "../store/useVehiclesStore";
 import useAuthStore from "../store/useAuthStore";
 import type {
+  BranchDto,
   CreateVehicleRequest,
   UpdateVehicleRequest,
   CloneVehicleStockRequest,
 } from "../utils/api";
-import { cloneVehicleStock } from "../utils/api";
+import { cloneVehicleStock, fetchBranches } from "../utils/api";
 
 const initialForm: CreateVehicleRequest = {
   licensePlate: "",
@@ -55,6 +56,10 @@ const VehiclesPage = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const hasPermission = useAuthStore((state: any) => state.hasPermission);
+  const user = useAuthStore((state: any) => state.user);
+  // Super-admins have no branch of their own and must pick one; vehicles always belong to a branch.
+  const isSuperAdmin = user?.role === "MANAGER" && user?.branchId === null;
+  const [branches, setBranches] = useState<BranchDto[]>([]);
   const canCloneStock = hasPermission("stock.manage");
   const [cloneSource, setCloneSource] = useState<string>("");
   const [cloneTarget, setCloneTarget] = useState<string>("");
@@ -67,6 +72,11 @@ const VehiclesPage = () => {
     void loadVehicles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    fetchBranches().then(setBranches).catch(() => {});
+  }, [isSuperAdmin]);
 
   const sortedVehicles = useMemo(
     () =>
@@ -87,7 +97,10 @@ const VehiclesPage = () => {
 
   const handleOpenCreate = () => {
     setError(null);
-    setForm(initialForm);
+    setForm({
+      ...initialForm,
+      branchId: isSuperAdmin && branches.length === 1 ? branches[0].id : undefined,
+    });
     setEditingId(null);
     setOpen(true);
   };
@@ -113,6 +126,7 @@ const VehiclesPage = () => {
   const validate = () => {
     if (!form.licensePlate.trim()) return "Bitte Kennzeichen eingeben.";
     if (!form.description.trim()) return "Bitte Beschreibung eingeben.";
+    if (!editingId && isSuperAdmin && !form.branchId) return "Bitte Niederlassung wählen.";
     return null;
   };
 
@@ -137,15 +151,23 @@ const VehiclesPage = () => {
         const updatePayload: UpdateVehicleRequest = { ...payloadBase };
         await updateVehicle(editingId, updatePayload);
       } else {
-        const createPayload: CreateVehicleRequest = { ...payloadBase };
+        const createPayload: CreateVehicleRequest = {
+          ...payloadBase,
+          ...(isSuperAdmin && form.branchId ? { branchId: form.branchId } : {}),
+        };
         await addVehicle(createPayload);
       }
       setOpen(false);
       setEditingId(null);
       setForm(initialForm);
-    } catch (submissionError) {
+    } catch (submissionError: any) {
       console.error(submissionError);
-      setError("Fahrzeug konnte nicht gespeichert werden.");
+      const message = submissionError?.response?.data?.message;
+      setError(
+        Array.isArray(message)
+          ? message.join(", ")
+          : message || "Fahrzeug konnte nicht gespeichert werden.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -365,6 +387,26 @@ const VehiclesPage = () => {
                   required
                 />
               </Grid>
+              {isSuperAdmin && !editingId && (
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    select
+                    label="Niederlassung"
+                    value={form.branchId ?? ""}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, branchId: e.target.value || undefined }))
+                    }
+                    fullWidth
+                    required
+                  >
+                    {branches.map((b) => (
+                      <MenuItem key={b.id} value={b.id}>
+                        {b.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+              )}
               {error && (
                 <Grid item xs={12}>
                   <Alert severity="error">{error}</Alert>

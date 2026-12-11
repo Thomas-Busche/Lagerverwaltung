@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
 // Lengths mirror the Vehicle entity columns.
 export class CreateVehicleDto {
@@ -14,6 +14,6 @@ export class CreateVehicleDto {
 
   // Only honoured for super-admins (no branch in token); ignored for everyone else.
   @IsOptional()
-  @IsString()
+  @IsUUID()
   branchId?: string;
 }

@@ -258,9 +258,11 @@ export interface ItemsBulkPreviewResponse {
 export interface CreateVehicleRequest {
   licensePlate: string;
   description: string;
+  /** Only sent by super-admins (no branch of their own); everyone else is pinned server-side. */
+  branchId?: string;
 }
 
-export interface UpdateVehicleRequest extends Partial<CreateVehicleRequest> {}
+export interface UpdateVehicleRequest extends Partial<Omit<CreateVehicleRequest, "branchId">> {}
 
 export type RestockRequestStatus = "PENDING" | "APPROVED" | "FULFILLED" | "CANCELLED";
 
