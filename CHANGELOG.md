@@ -5,7 +5,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
-## [4.12.0] – 2026-12-11 · Fahrzeug stilllegen, Kennzeichen wiederverwenden
+## [4.12.0] – 2026-12-11 · Fahrzeug stilllegen, Kennzeichen wiederverwenden, Löschen nach 10 Jahren
 
 **Kurz:** Fahrzeuge, die ohne Nachfolger abgegeben werden, lassen sich jetzt **stilllegen**, statt sie zu löschen. Die Teile gehen zurück ins Teilelager oder bleiben auf dem Fahrzeug, die Inventuren bleiben erhalten. Außerdem muss ein Kennzeichen nur noch unter den aktiven Fahrzeugen eindeutig sein, damit es nach Jahren an einem anderen Fahrzeug wiederkommen kann.
 
@@ -13,6 +13,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ### Neu
 - **Fahrzeug stilllegen** (Fahrzeuge → Ein/Aus-Symbol, Rechte `vehicles.edit` und `stock.manage`): archiviert ein Fahrzeug ohne Nachfolger. Wahlweise **Teile ins Lager zurückbuchen** (Teilelager vorausgewählt; jeder Artikel auf seinen Lagerplatz, wenn der im gewählten Lager liegt, sonst ins Lager) mit Korrektur-Buchungen „Fahrzeug stillgelegt“, oder **Teile auf dem Fahrzeug lassen**. Soll-Mengen gehen auf 0, offene Anforderungen entfallen, der Techniker verliert die Zuordnung. Ungebuchte Inventur-Differenzen blockieren wie beim Ersetzen.
+- **Endgültig löschen nach 10 Jahren:** Archivierte Fahrzeuge lassen sich erst 10 Jahre nach ihrer letzten Buchung oder Inventur löschen (Archivliste zeigt „Letzte Buchung/Inventur“ und „Löschbar ab“). Dann gehen Fahrzeug, seine Inventurzeilen, Inventur-Status und Buchungen zusammen weg, statt als Zeilen ohne Fahrzeug liegen zu bleiben. Vorher lehnt der Server das Löschen ab.
 - **Kennzeichen wiederverwenden:** Ein Kennzeichen ist nur noch unter den aktiven Fahrzeugen einer Niederlassung eindeutig. Ein neues Fahrzeug mit dem Kennzeichen eines archivierten ist ein eigener Datensatz, die alten Inventuren bleiben beim archivierten.
 
 ### Fehlerbehebung
@@ -20,7 +21,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - **Dashboard:** Anforderungen archivierter Fahrzeuge erscheinen nicht mehr unter den offenen Anforderungen.
 
 ### Dokumentation
-- Handbuch 10.4 „Fahrzeug stilllegen“, 10.5 „Kennzeichen kommt wieder“, 10.6 „Wie lange bleiben archivierte Fahrzeuge?“, 15.4 und Hilfe-Seite ergänzt.
+- Handbuch 10.4 „Fahrzeug stilllegen“, 10.5 „Kennzeichen kommt wieder“, 10.6 „Wie lange bleiben archivierte Fahrzeuge? Endgültig löschen“, 15.4 und Hilfe-Seite ergänzt.
 
 ---
 

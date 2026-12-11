@@ -28,11 +28,39 @@ export class VehiclesService {
   ) {}
 
   /** Archived (replaced) vehicles are left out unless asked for, so nobody books or assigns them by mistake. */
-  findAll(branchId?: string | null, includeArchived = false): Promise<Vehicle[]> {
+  async findAll(branchId?: string | null, includeArchived = false): Promise<Vehicle[]> {
     const where: Record<string, unknown> = branchId ? { branchId } : {};
     if (!includeArchived) where.archivedAt = IsNull();
-    return this.repository.find({ where, order: { licensePlate: "ASC" } });
+    const vehicles = await this.repository.find({ where, order: { licensePlate: "ASC" } });
+    for (const vehicle of vehicles.filter((entry) => entry.archivedAt)) {
+      Object.assign(vehicle, await this.retentionOf(vehicle));
+    }
+    return vehicles;
   }
+
+  /**
+   * Archived vehicles keep their inventories and bookings for the statutory 10 years (HGB/GoBD),
+   * counted from the vehicle's last booking, inventory or archiving, whichever is latest.
+   */
+  async retentionOf(vehicle: Vehicle): Promise<{ lastActivityAt: Date; purgeableAt: Date }> {
+    const rows = await this.repository.manager.query<Array<{ lastActivityAt: Date | string | null }>>(
+      `SELECT GREATEST(
+          COALESCE((SELECT MAX(occurredAt) FROM stock_movements WHERE vehicleId = ?), '1970-01-01'),
+          COALESCE((SELECT MAX(COALESCE(s.finalizedAt, s.completedAt, s.startedAt)) FROM inventory_sessions s
+                     WHERE s.id IN (SELECT sessionId FROM inventory_lines WHERE vehicleId = ?)
+                        OR s.id IN (SELECT sessionId FROM inventory_vehicle_status WHERE vehicleId = ?)), '1970-01-01')
+        ) AS lastActivityAt`,
+      [vehicle.id, vehicle.id, vehicle.id],
+    );
+    const fromData = rows[0]?.lastActivityAt ? new Date(rows[0].lastActivityAt) : new Date(0);
+    const archivedAt = vehicle.archivedAt ? new Date(vehicle.archivedAt) : new Date();
+    const lastActivityAt = fromData > archivedAt ? fromData : archivedAt;
+    const purgeableAt = new Date(lastActivityAt);
+    purgeableAt.setFullYear(purgeableAt.getFullYear() + VehiclesService.RETENTION_YEARS);
+    return { lastActivityAt, purgeableAt };
+  }
+
+  static readonly RETENTION_YEARS = 10;
 
   /**
    * Follows "Fahrzeug ersetzen" to the active vehicle: bookings that still name a replaced vehicle
@@ -96,9 +124,13 @@ export class VehiclesService {
   }
 
   async remove(id: string, branchId?: string | null): Promise<void> {
-    if (branchId) {
-      const entity = await this.repository.findOne({ where: { id, branchId } });
-      if (!entity) throw new NotFoundException("Vehicle not found");
+    const where: Record<string, unknown> = { id };
+    if (branchId) where.branchId = branchId;
+    const entity = await this.repository.findOne({ where });
+    if (!entity) throw new NotFoundException("Vehicle not found");
+    if (entity.archivedAt) {
+      await this.purgeArchived(entity);
+      return;
     }
     // users.vehicleId hat KEIN DB-Constraint auf vehicles.id (nur eine lose
     // UUID-Spalte) - ohne diese Bereinigung bliebe ein zuvor zugewiesener
@@ -109,6 +141,31 @@ export class VehiclesService {
       await manager.delete(Vehicle, id);
     });
   }
+
+  /**
+   * "Endgültig löschen" for an archived vehicle, only once the retention period has passed. Its
+   * inventory lines and bookings go with it, instead of being left behind without a vehicle (the
+   * FKs would set them to NULL, which turns vehicle counts into seemingly warehouse lines).
+   */
+  private async purgeArchived(vehicle: Vehicle): Promise<void> {
+    const { purgeableAt } = await this.retentionOf(vehicle);
+    if (purgeableAt.getTime() > Date.now()) {
+      throw new BadRequestException(
+        `Archivierte Fahrzeuge müssen ${VehiclesService.RETENTION_YEARS} Jahre aufbewahrt werden. ` +
+          `${vehicle.licensePlate} kann ab ${purgeableAt.toLocaleDateString("de-DE")} gelöscht werden.`,
+      );
+    }
+    await this.repository.manager.transaction(async (manager) => {
+      await manager.query("DELETE FROM inventory_lines WHERE vehicleId = ?", [vehicle.id]);
+      await manager.query("DELETE FROM inventory_vehicle_status WHERE vehicleId = ?", [vehicle.id]);
+      await manager.query("DELETE FROM stock_movements WHERE vehicleId = ?", [vehicle.id]);
+      await manager.update(Vehicle, { replacedByVehicleId: vehicle.id }, { replacedByVehicleId: null });
+      await manager.update(User, { vehicleId: vehicle.id }, { vehicleId: null });
+      // stock levels, restock requests and the vehicle location go by FK cascade
+      await manager.delete(Vehicle, vehicle.id);
+    });
+  }
+
 
   /**
    * "Fahrzeug ersetzen": creates the new vehicle in the old vehicle's branch, moves all stock, target

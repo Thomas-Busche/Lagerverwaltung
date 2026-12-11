@@ -632,9 +632,32 @@ Ein Kennzeichen ist nur unter den **aktiven** Fahrzeugen einer Niederlassung ein
 
 > **Tipp:** Schreib in die **Beschreibung** immer Techniker und Fahrzeugtyp, z. B. „Müller – Caddy“. Dann sind zwei Fahrzeuge mit gleichem Kennzeichen auch Jahre später klar auseinanderzuhalten.
 
-### 10.6 Wie lange bleiben archivierte Fahrzeuge?
+### 10.6 Wie lange bleiben archivierte Fahrzeuge? Endgültig löschen
 
-Archivierte Fahrzeuge löscht die App **nie von selbst**, und in der Liste gibt es für sie keinen Löschen-Knopf. Ihre Inventuren und Buchungen bleiben damit mindestens so lange erhalten, wie die Aufbewahrungsfrist von 10 Jahren verlangt.
+Inventuren und Buchungen müssen **10 Jahre** aufbewahrt werden (HGB/GoBD). Deshalb gilt für archivierte Fahrzeuge:
+
+- Die App löscht sie **nie von selbst**.
+- Löschen kann sie ein Administrator (Recht **Fahrzeuge löschen**) von Hand, aber erst **10 Jahre nach der letzten Buchung oder Inventur** des Fahrzeugs. Gezählt wird ab dem spätesten dieser Daten: letzte Buchung auf dem Fahrzeug, letzte Inventur, in der es gezählt wurde, oder Archivierung.
+
+**So siehst du die Frist:** Häkchen **Ersetzte und stillgelegte (archivierte) Fahrzeuge anzeigen**. Die Liste zeigt pro Fahrzeug **Letzte Buchung/Inventur** und **Löschbar ab**. Vorher ist der Löschen-Knopf ausgegraut, der Hinweis beim Darüberfahren nennt das Datum.
+
+**Endgültig löschen:**
+
+1. In der Archivliste beim Fahrzeug auf 🗑 **Endgültig löschen** tippen (nur aktiv, wenn „Löschbar ab“ erreicht ist).
+2. Das Fenster zeigt, was gelöscht wird, und **Endgültig löschen** bestätigen.
+
+**Was dabei gelöscht wird:**
+
+| Wird gelöscht | Bleibt erhalten |
+|---------------|-----------------|
+| Das Fahrzeug und sein Fahrzeug-Lagerort | Die Inventuren selbst (Name, Datum, Status) |
+| Seine Inventurzeilen und sein Inventur-Status | Die Zeilen aller anderen Fahrzeuge und Lager in diesen Inventuren |
+| Alle Buchungen dieses Fahrzeugs in der Bewegungshistorie | Buchungen anderer Fahrzeuge und der Lager |
+| Ein noch auf dem Fahrzeug stehender Restbestand | Ein Nachfolger-Fahrzeug (verliert nur den Verweis auf den Vorgänger) |
+
+Das Löschen lässt sich **nicht rückgängig** machen. Wer die Daten länger braucht, macht vorher eine Datensicherung (Kapitel 18).
+
+> **Warum nicht einfach früher löschen?** Die App lässt es nicht zu: Vor Ablauf der Frist antwortet sie mit „Archivierte Fahrzeuge müssen 10 Jahre aufbewahrt werden. … kann ab … gelöscht werden.“ **Aktive** Fahrzeuge lassen sich weiter sofort löschen, das ist aber nur für versehentlich angelegte gedacht. Ein benutztes Fahrzeug immer **ersetzen** oder **stilllegen**.
 
 ---
 
@@ -881,7 +904,7 @@ Kann ein Fahrzeug nicht gespeichert werden, zeigt das Fenster den Grund an, z. B
 | ✎ **Bearbeiten** | Kennzeichen oder Beschreibung ändern. Kennzeichen nur bei Tippfehlern ändern. |
 | ⇄ **Fahrzeug ersetzen** | Fahrzeugwechsel eines Technikers mit Umbuchung des Bestands, siehe Kapitel 10.3 |
 | ⏻ **Fahrzeug stilllegen** | Fahrzeug ohne Nachfolger abgeben, Teile ins Lager oder auf dem Fahrzeug lassen, siehe Kapitel 10.4 |
-| 🗑 **Löschen** | Nur für versehentlich angelegte, nie benutzte Fahrzeuge. Bestand und Inventur-Zuordnung gehen verloren. |
+| 🗑 **Löschen** | Nur für versehentlich angelegte, nie benutzte Fahrzeuge. Bestand und Inventur-Zuordnung gehen verloren. Archivierte Fahrzeuge erst nach 10 Jahren, siehe Kapitel 10.6. |
 
 **Bestand klonen**: kopiert die Soll-Mengen eines Fahrzeugs auf ein anderes, z. B. für einen neuen Kollegen mit gleichem Einsatzgebiet. Mit **Ist-Mengen mitkopieren** auch die Mengen, das alte Fahrzeug behält seine aber trotzdem. Für einen Fahrzeugwechsel deshalb immer **Fahrzeug ersetzen** nutzen.
 

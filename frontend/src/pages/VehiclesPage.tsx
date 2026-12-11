@@ -40,7 +40,7 @@ import type {
   UpdateVehicleRequest,
   CloneVehicleStockRequest,
 } from "../utils/api";
-import { cloneVehicleStock, fetchBranches, fetchLocations, fetchVehicles, replaceVehicle, retireVehicle } from "../utils/api";
+import { cloneVehicleStock, deleteVehicle as apiDeleteVehicle, fetchBranches, fetchLocations, fetchVehicles, replaceVehicle, retireVehicle } from "../utils/api";
 
 const initialForm: CreateVehicleRequest = {
   licensePlate: "",
@@ -91,6 +91,33 @@ const VehiclesPage = () => {
   const [warehouses, setWarehouses] = useState<LocationDto[]>([]);
   const [retireError, setRetireError] = useState<string | null>(null);
   const [isRetiring, setIsRetiring] = useState(false);
+
+  // Endgültig löschen: archived vehicles only, once the 10-year retention has passed
+  const canDelete = hasPermission("vehicles.delete");
+  const [purgeTarget, setPurgeTarget] = useState<VehicleDto | null>(null);
+  const [purgeError, setPurgeError] = useState<string | null>(null);
+  const [isPurging, setIsPurging] = useState(false);
+  const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("de-DE") : "–");
+  const isPurgeable = (vehicle: VehicleDto) =>
+    Boolean(vehicle.purgeableAt && new Date(vehicle.purgeableAt).getTime() <= Date.now());
+
+  const handlePurge = async () => {
+    if (!purgeTarget) return;
+    setIsPurging(true);
+    setPurgeError(null);
+    try {
+      await apiDeleteVehicle(purgeTarget.id);
+      setReplaceMessage(`${purgeTarget.licensePlate} wurde mit seinen Inventurzeilen und Buchungen endgültig gelöscht.`);
+      setPurgeTarget(null);
+      await loadArchived();
+    } catch (err: any) {
+      console.error(err);
+      const message = err?.response?.data?.message;
+      setPurgeError(Array.isArray(message) ? message.join(", ") : message || "Fahrzeug konnte nicht gelöscht werden.");
+    } finally {
+      setIsPurging(false);
+    }
+  };
   const [archivedVehicles, setArchivedVehicles] = useState<VehicleDto[]>([]);
 
   useEffect(() => {
@@ -523,6 +550,9 @@ const VehiclesPage = () => {
                 <TableCell>Beschreibung</TableCell>
                 <TableCell>Ersetzt durch</TableCell>
                 <TableCell>Archiviert am</TableCell>
+                <TableCell>Letzte Buchung/Inventur</TableCell>
+                <TableCell>Löschbar ab</TableCell>
+                {canDelete && <TableCell align="right">Aktionen</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -535,15 +565,40 @@ const VehiclesPage = () => {
                     <TableCell>{vehicle.licensePlate}</TableCell>
                     <TableCell>{vehicle.description}</TableCell>
                     <TableCell>{successor ? successor.licensePlate : vehicle.replacedByVehicleId ? "–" : "stillgelegt"}</TableCell>
-                    <TableCell>
-                      {vehicle.archivedAt ? new Date(vehicle.archivedAt).toLocaleDateString("de-DE") : "–"}
-                    </TableCell>
+                    <TableCell>{formatDate(vehicle.archivedAt)}</TableCell>
+                    <TableCell>{formatDate(vehicle.lastActivityAt)}</TableCell>
+                    <TableCell>{formatDate(vehicle.purgeableAt)}</TableCell>
+                    {canDelete && (
+                      <TableCell align="right">
+                        <Tooltip
+                          title={
+                            isPurgeable(vehicle)
+                              ? "Endgültig löschen (Aufbewahrungsfrist abgelaufen)"
+                              : `Aufbewahrungsfrist läuft bis ${formatDate(vehicle.purgeableAt)}`
+                          }
+                        >
+                          <span>
+                            <IconButton
+                              size="small"
+                              color="error"
+                              disabled={!isPurgeable(vehicle)}
+                              onClick={() => {
+                                setPurgeError(null);
+                                setPurgeTarget(vehicle);
+                              }}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}
               {archivedVehicles.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} align="center">
+                  <TableCell colSpan={canDelete ? 7 : 6} align="center">
                     Keine archivierten Fahrzeuge.
                   </TableCell>
                 </TableRow>
@@ -552,6 +607,31 @@ const VehiclesPage = () => {
           </Table>
         </Paper>
       )}
+
+      <Dialog open={Boolean(purgeTarget)} onClose={() => !isPurging && setPurgeTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Endgültig löschen: {purgeTarget?.licensePlate}</DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body2">
+            Die Aufbewahrungsfrist ist abgelaufen (letzte Buchung/Inventur am {formatDate(purgeTarget?.lastActivityAt)}).
+            Gelöscht werden das Fahrzeug, seine Inventurzeilen und Inventur-Status sowie alle Buchungen dieses
+            Fahrzeugs. Die Inventuren selbst und die Zeilen anderer Mitarbeiter bleiben. Das lässt sich nicht
+            rückgängig machen.
+          </Typography>
+          {purgeError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {purgeError}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPurgeTarget(null)} disabled={isPurging}>
+            Abbrechen
+          </Button>
+          <Button color="error" variant="contained" onClick={() => void handlePurge()} disabled={isPurging}>
+            {isPurging ? "Lösche..." : "Endgültig löschen"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={Boolean(retireTarget)} onClose={() => !isRetiring && setRetireTarget(null)} fullWidth maxWidth="sm">
         <form onSubmit={handleRetire}>

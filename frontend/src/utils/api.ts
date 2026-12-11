@@ -221,6 +221,9 @@ export interface VehicleDto {
   archivedAt?: string | null;
   replacedByVehicleId?: string | null;
   branchId?: string | null;
+  /** Archived only: last booking/inventory and the date from which it may be deleted (10 years later). */
+  lastActivityAt?: string | null;
+  purgeableAt?: string | null;
 }
 
 export type RetireStockHandling = "RETURN_TO_WAREHOUSE" | "KEEP_ON_VEHICLE";

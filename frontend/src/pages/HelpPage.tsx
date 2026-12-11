@@ -349,6 +349,7 @@ const SECTIONS: HelpSection[] = [
           <Step><strong>Bewegungshistorie:</strong> pro Artikel zwei Korrektur-Buchungen mit Quelle „Fahrzeugwechsel“ (minus alt, plus neu). Sie zählen nicht als Verbrauch.</Step>
           <Step><strong>Altes Fahrzeug:</strong> archiviert, nicht gelöscht. Es verschwindet aus allen Auswahllisten und ist nicht mehr bearbeitbar. Alte Inventuren zeigen weiter das alte Kennzeichen, auch in der Übersicht pro Mitarbeiter.</Step>
           <Step><strong>Ansehen:</strong> unter der Fahrzeugliste „Ersetzte und stillgelegte (archivierte) Fahrzeuge anzeigen“ (mit Nachfolger und Datum). Archivierte Fahrzeuge löscht die App nie von selbst.</Step>
+          <Step><strong>Endgültig löschen:</strong> erst 10 Jahre nach der letzten Buchung oder Inventur (Spalte „Löschbar ab“ in der Archivliste). Dann löscht der Papierkorb das Fahrzeug mit seinen Inventurzeilen und Buchungen; die Inventuren selbst und die Zeilen anderer bleiben.</Step>
           <Step><strong>Offline-Handy:</strong> Buchungen und Zählungen, die noch für das alte Fahrzeug gespeichert sind, landen beim Synchronisieren auf dem neuen.</Step>
         </List>
         <SectionTitle>Fahrzeug stilllegen (ohne Nachfolger)</SectionTitle>
