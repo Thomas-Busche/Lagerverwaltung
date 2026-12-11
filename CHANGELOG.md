@@ -5,6 +5,18 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.11.1] – 2026-12-11 · Handbuch: Fahrzeugwechsel ausführlich
+
+**Kurz:** Handbuch (Kapitel 10.3 und 15.4) und Hilfe-Seite erklären „Fahrzeug ersetzen“ und das Anlegen von Fahrzeugen jetzt Schritt für Schritt. Keine Änderung an der Funktion.
+
+### Dokumentation
+- **Kapitel 10.3 „Fahrzeugwechsel“:** wann ersetzen, bearbeiten, anlegen oder löschen; was vorher zu buchen ist; Ablauf; Tabelle, was mit Bestand, Soll, Anforderungen, Technikern, Inventuren und Historie passiert; archivierte Fahrzeuge; Offline-Handys; Meldungen und häufige Fragen.
+- **Kapitel 15.4 „Fahrzeuge“:** Niederlassung beim Anlegen als Super-Administrator, Fehlermeldungen, Symbole der Fahrzeugliste, Unterschied „Bestand klonen“ und „Fahrzeug ersetzen“.
+- **Bewegungshistorie (12.1):** Quelle „Fahrzeugwechsel“ erklärt.
+- **Hilfe-Seite in der App:** dieselben Inhalte in Kurzform, Suche findet „Fahrzeugwechsel“, „ersetzen“, „umbuchen“.
+
+---
+
 ## [4.11.0] – 2026-12-11 · Fahrzeug ersetzen, Fahrzeug anlegen als Super-Admin
 
 **Kurz:** Bekommt ein Techniker ein neues Fahrzeug, bucht **Fahrzeug ersetzen** den kompletten Wagenbestand vom alten auf das neue Fahrzeug um und stellt den Techniker um. Das alte Fahrzeug wird archiviert statt gelöscht, seine Inventuren bleiben vollständig erhalten. Außerdem klappt „Fahrzeug anlegen“ wieder für Super-Admins.

@@ -1,6 +1,6 @@
 # KFZ Lagerverwaltung – Benutzerhandbuch
 
-**Version 4.10 · Stand: Dezember 2026**
+**Version 4.11 · Stand: Dezember 2026**
 
 Dieses Handbuch erklärt Schritt für Schritt, wie du die Lagerverwaltung bedienst. Du brauchst kein Vorwissen. Jeder Abschnitt beginnt mit einer kurzen Erklärung, wofür die Seite da ist, und zeigt dann die einzelnen Handgriffe.
 
@@ -31,7 +31,7 @@ Dieses Handbuch erklärt Schritt für Schritt, wie du die Lagerverwaltung bedien
 7. [Mein Fahrzeug (Techniker)](#7-mein-fahrzeug-techniker)
 8. [Artikel](#8-artikel)
 9. [Bestellungen und Wareneingang](#9-bestellungen-und-wareneingang)
-10. [Fahrzeugbestände und Nachschub](#10-fahrzeugbestände-und-nachschub)
+10. [Fahrzeugbestände, Nachschub und Fahrzeugwechsel](#10-fahrzeugbestände-nachschub-und-fahrzeugwechsel)
 11. [Inventur](#11-inventur)
 12. [Bewegungen und Berichte](#12-bewegungen-und-berichte)
 
@@ -490,7 +490,7 @@ Im Reiter **Archiv** stehen alle abgeschlossenen Bestellungen mit Bestell- und E
 
 ---
 
-## 10. Fahrzeugbestände und Nachschub
+## 10. Fahrzeugbestände, Nachschub und Fahrzeugwechsel
 
 ### 10.1 Fahrzeugbestände ansehen
 
@@ -517,21 +517,77 @@ Fällt ein Fahrzeugartikel unter sein Soll, entsteht automatisch eine **Anforder
 3. Bei der Anforderung die Menge eintragen und **Bereitstellen** tippen, oder **Alles** für die komplette Fehlmenge. Der Status wechselt auf **Bereitgestellt**. Mit **Rückgängig** machst du das zurück.
 4. Der Techniker bekommt eine Benachrichtigung, holt die Teile ab und tippt in **Mein Fahrzeug** auf **+X vom Lager** (oder im Dashboard in seiner Teileübersicht auf **Erhalten**). Damit ist die Anforderung **erledigt** und der Bestand stimmt.
 
-### 10.3 Neues Fahrzeug für einen Techniker
+### 10.3 Fahrzeugwechsel: Ein Techniker bekommt ein neues Fahrzeug
 
-Bekommt ein Techniker ein neues Fahrzeug, übernimmt **Fahrzeug ersetzen** alles in einem Schritt:
+Bekommt ein Techniker ein neues Fahrzeug, sollen die Teile aus dem alten Wagen mit umziehen, die alten Inventuren aber erhalten bleiben. Dafür gibt es **Fahrzeug ersetzen**. Es erledigt in einem Schritt, was sonst viele Handgriffe wären: neues Fahrzeug anlegen, Bestand umbuchen, Techniker umstellen und das alte Fahrzeug stilllegen.
 
-1. Offene Inventur-Zählungen des alten Fahrzeugs zuerst **buchen**. Solange dort noch ungebuchte Differenzen stehen, lehnt die App den Wechsel ab und nennt die Inventur.
-2. **Benutzer & Fahrzeuge** → Reiter **Fahrzeuge** → beim alten Fahrzeug auf das Pfeil-Symbol **Fahrzeug ersetzen**.
-3. **Neues Kennzeichen** und **Beschreibung** eintragen → **Ersetzen und Bestand umbuchen**.
+**Wer darf das?** Benutzer mit den Rechten **Fahrzeuge anlegen**, **Fahrzeuge bearbeiten** und **Bestand verwalten/klonen**, also normalerweise der Administrator. Ohne diese Rechte erscheint das Symbol nicht.
 
-Dabei passiert:
-- Der komplette Wagenbestand samt Soll-Mengen und offenen Fehlteil-Anforderungen zieht auf das neue Fahrzeug um. In der Bewegungshistorie stehen zwei Korrektur-Buchungen mit Quelle **Fahrzeugwechsel** (aus dem alten, ins neue Fahrzeug). Sie zählen nicht als Verbrauch.
-- Alle Benutzer, denen das alte Fahrzeug zugeordnet war, bekommen das neue.
-- Das alte Fahrzeug wird **archiviert**, nicht gelöscht. Es verschwindet aus den Auswahllisten, seine Inventuren behalten Kennzeichen und Zählungen. In der Inventur-Übersicht pro Mitarbeiter erscheint der Techniker bei alten Inventuren weiter mit dem alten Fahrzeug. Archivierte Fahrzeuge zeigt das Häkchen **Ersetzte (archivierte) Fahrzeuge anzeigen**.
-- Buchungen, die ein Handy noch offline für das alte Fahrzeug gespeichert hat, landen beim Synchronisieren automatisch auf dem neuen.
+#### Wann nehme ich was?
 
-> **Das alte Fahrzeug nicht löschen**: Beim Löschen verlieren seine Inventuren die Fahrzeug-Zuordnung, Bestand und Lagerort gehen verloren. **Nicht einfach das Kennzeichen umbenennen**, wenn es ein anderes Fahrzeug ist: Sonst sieht die ganze Buchungshistorie so aus, als wäre sie im neuen Fahrzeug passiert. Umbenennen nur bei Tippfehlern.
+| Situation | Richtig ist |
+|-----------|-------------|
+| Techniker bekommt einen anderen Wagen, die Teile ziehen mit um | **Fahrzeug ersetzen** (dieses Kapitel) |
+| Kennzeichen wurde falsch eingetippt | Fahrzeug **Bearbeiten** und Kennzeichen korrigieren |
+| Neuer, zusätzlicher Kollege mit eigenem Wagen | **Fahrzeug anlegen** (Kapitel 15.4), optional **Bestand klonen** für die Soll-Mengen |
+| Fahrzeug wurde versehentlich angelegt und nie benutzt | **Löschen** |
+
+#### Vorher: Inventur des alten Fahrzeugs buchen
+
+Läuft gerade eine Inventur, in der das alte Fahrzeug schon gezählt wurde, muss diese Zählung **gebucht** sein (Kapitel 11.4, **Prüfen & buchen** beim Techniker). Sonst würden die Differenzen später auf ein stillgelegtes Fahrzeug gebucht. Die App prüft das selbst: Gibt es noch ungebuchte Differenzen, lehnt sie den Wechsel ab und nennt die Inventur.
+
+Bereits gebuchte oder abgeschlossene Inventuren stören nicht.
+
+#### Schritt für Schritt
+
+1. **Benutzer & Fahrzeuge** → Reiter **Fahrzeuge**.
+2. In der Zeile des **alten** Fahrzeugs auf das Pfeil-Symbol ⇄ **Fahrzeug ersetzen** tippen.
+3. Im Fenster **Neues Kennzeichen** eintragen. Die **Beschreibung** ist mit der des alten Fahrzeugs vorbelegt und kann geändert werden (z. B. „Busche – Sprinter 2027“).
+4. **Ersetzen und Bestand umbuchen** tippen.
+5. Oben erscheint eine grüne Meldung, z. B. „H-RR 1471 wurde durch H-RR 1472 ersetzt: 38 Positionen (412 Stück) umgebucht, 1 Techniker umgestellt.“
+6. Den Techniker bitten, die App einmal **neu zu laden** (am Handy: App schließen und wieder öffnen). Danach sieht er unter **Mein Fahrzeug** das neue Kennzeichen mit seinem kompletten Bestand.
+
+#### Was genau passiert
+
+| | Altes Fahrzeug | Neues Fahrzeug |
+|---|---|---|
+| **Ist-Bestand** | geht auf 0 | übernimmt jeden Artikel mit derselben Menge |
+| **Soll-Mengen** | – | werden übernommen |
+| **Offene Anforderungen (Fehlteile)** | – | hängen jetzt am neuen Fahrzeug, bereitgestellte Teile bleiben bereitgestellt |
+| **Techniker** | – | jeder Benutzer, dem das alte Fahrzeug zugeordnet war, bekommt das neue |
+| **Inventuren** | bleiben vollständig erhalten, mit altem Kennzeichen | starten ab jetzt hier |
+| **Bewegungshistorie** | alle alten Buchungen bleiben | neue Buchungen ab dem Wechsel |
+| **Status** | **archiviert** (stillgelegt) | aktiv |
+
+**In der Bewegungshistorie** (Kapitel 12.1) steht der Wechsel als zwei **Korrektur**-Buchungen pro Artikel mit Quelle **Fahrzeugwechsel** und der Notiz „Fahrzeugwechsel H-RR 1471 → H-RR 1472“: eine mit minus aus dem alten, eine mit plus in das neue Fahrzeug. Diese Buchungen zählen in den Berichten **nicht als Verbrauch**.
+
+#### Das alte Fahrzeug nach dem Wechsel
+
+- Es verschwindet aus allen Auswahllisten (Fahrzeugbestände, Benutzer, Inventur, Bestand klonen), damit niemand versehentlich darauf bucht.
+- Es lässt sich nicht mehr bearbeiten, damit sein Kennzeichen in den alten Inventuren stimmt.
+- In alten Inventuren steht der Techniker in der Übersicht **pro Mitarbeiter** weiter mit dem alten Kennzeichen, Prüfen und Export zeigen die alten Zählungen.
+- Ansehen: unter der Fahrzeugliste das Häkchen **Ersetzte (archivierte) Fahrzeuge anzeigen** setzen. Die Liste zeigt Kennzeichen, Beschreibung, **Ersetzt durch** und **Archiviert am**.
+
+**Handy war offline?** Hat das Handy des Technikers noch Buchungen oder Inventur-Zählungen für das alte Fahrzeug gespeichert, landen sie beim Synchronisieren automatisch auf dem neuen Fahrzeug. Es geht nichts verloren.
+
+#### Meldungen und was sie bedeuten
+
+| Meldung | Was tun |
+|---------|---------|
+| „Für H-RR 1471 gibt es noch … nicht gebuchte Inventur-Position(en) (Inventur …)“ | Die genannte Inventur öffnen, beim Techniker **Prüfen & buchen**, dann erneut ersetzen. |
+| „Kennzeichen bereits vergeben“ | Ein anderes aktives Fahrzeug hat dieses Kennzeichen schon. Kennzeichen prüfen. |
+| „Kennzeichen gehört zu einem archivierten Fahrzeug …“ | Das Kennzeichen gehörte einem früher ersetzten Fahrzeug und kann nicht erneut vergeben werden. Zur Unterscheidung z. B. einen Zusatz anhängen. |
+| „Dieses Fahrzeug wurde bereits ersetzt.“ | Der Wechsel ist schon passiert, z. B. von einem Kollegen. Liste neu laden. |
+
+#### Häufige Fragen
+
+**Kann ich einen Wechsel rückgängig machen?** Nicht über die App. Deshalb vor dem Tippen auf **Ersetzen und Bestand umbuchen** das Kennzeichen prüfen. Im Notfall die IT fragen.
+
+**Der neue Wagen behält das alte Kennzeichen. Was nun?** Das gleiche Kennzeichen kann nicht zweimal vergeben werden. Ändert sich nur der Wagen, nicht das Kennzeichen, ist kein Wechsel in der App nötig: Fahrzeug **Bearbeiten** und die Beschreibung anpassen.
+
+**Sind die Teile wirklich im neuen Wagen?** Die App bucht genau den Bestand um, der im System stand. Weicht das ab, beim nächsten Mal in der Inventur zählen.
+
+> **Das alte Fahrzeug nie löschen.** Beim Löschen verlieren seine Inventuren die Fahrzeug-Zuordnung, Bestand, Inventur-Status und Lagerort gehen verloren. **Auch nicht einfach das Kennzeichen umbenennen**, wenn es ein anderer Wagen ist: Sonst steht die ganze alte Historie samt Inventuren plötzlich unter dem neuen Kennzeichen.
 
 ---
 
@@ -656,7 +712,7 @@ Hier steht jede einzelne Buchung: wann, welcher Artikel, wie viel, von wem, mit 
 2. **Fahrzeugbuchungen einschließen** zeigt zusätzlich die Buchungen in Technikerfahrzeugen.
 3. Darüber stehen die Summen **Einbuchungen** und **Ausbuchungen** für den gewählten Zeitraum.
 
-In der Spalte **Quelle** steht, woher eine Buchung kommt, z. B. die Bestellnummer beim Wareneingang oder „Bereitgestellt für H-RR 1965“. Gibt es zu einer Vorgangsnummer einen Lieferschein, öffnest du ihn über **Lieferschein öffnen**.
+In der Spalte **Quelle** steht, woher eine Buchung kommt, z. B. die Bestellnummer beim Wareneingang, „Bereitgestellt für H-RR 1965“ oder **Fahrzeugwechsel** bei einem ersetzten Fahrzeug (Kapitel 10.3). Gibt es zu einer Vorgangsnummer einen Lieferschein, öffnest du ihn über **Lieferschein öffnen**.
 
 **Bereinigung (Manager):** Alte Bewegungen löschen (**Lösche Bewegungen vor** einem Datum, optional nur einen **Typ**). Achtung: Buchungen sind steuerlich 10 Jahre aufzubewahren (GoBD). Nur nutzen, wenn du dir sicher bist.
 
@@ -761,9 +817,27 @@ Reiter **Rollen verwalten** → **Rolle anlegen** → **Name** und **Beschreibun
 
 ### 15.4 Fahrzeuge
 
-Reiter **Fahrzeuge** → **Fahrzeug anlegen** → **Kennzeichen** und **Beschreibung** (z. B. Name des Technikers) → **Speichern**. Zugeordnet wird das Fahrzeug im Benutzer (Feld **Fahrzeug**).
+**Fahrzeug anlegen:**
 
-**Bestand klonen**: kopiert die Soll-Mengen eines Fahrzeugs auf ein anderes, z. B. für einen neuen Kollegen mit gleichem Einsatzgebiet. Bei einem Fahrzeugwechsel stattdessen **Fahrzeug ersetzen** nutzen, siehe Kapitel 10.3.
+1. Reiter **Fahrzeuge** → **Fahrzeug anlegen**.
+2. **Kennzeichen** (wird automatisch groß geschrieben) und **Beschreibung** eintragen, z. B. den Namen des Technikers.
+3. Nur als **Super-Administrator** (ohne eigene Niederlassung): **Niederlassung** wählen, zu der das Fahrzeug gehört. Gibt es nur eine Niederlassung, ist sie schon ausgewählt. Alle anderen Benutzer legen Fahrzeuge automatisch in ihrer eigenen Niederlassung an und sehen das Feld nicht.
+4. **Speichern**.
+5. Dem Techniker das Fahrzeug zuordnen: Reiter **Benutzer** → Techniker **Bearbeiten** → Feld **Fahrzeug**.
+
+Jedes Kennzeichen gibt es pro Niederlassung nur einmal. Kann ein Fahrzeug nicht gespeichert werden, zeigt das Fenster den Grund an, z. B. „Kennzeichen bereits vergeben“ oder „Bitte eine Niederlassung für das Fahrzeug wählen.“
+
+**Symbole in der Fahrzeugliste:**
+
+| Symbol | Funktion |
+|--------|----------|
+| ✎ **Bearbeiten** | Kennzeichen oder Beschreibung ändern. Kennzeichen nur bei Tippfehlern ändern. |
+| ⇄ **Fahrzeug ersetzen** | Fahrzeugwechsel eines Technikers mit Umbuchung des Bestands, siehe Kapitel 10.3 |
+| 🗑 **Löschen** | Nur für versehentlich angelegte, nie benutzte Fahrzeuge. Bestand und Inventur-Zuordnung gehen verloren. |
+
+**Bestand klonen**: kopiert die Soll-Mengen eines Fahrzeugs auf ein anderes, z. B. für einen neuen Kollegen mit gleichem Einsatzgebiet. Mit **Ist-Mengen mitkopieren** auch die Mengen, das alte Fahrzeug behält seine aber trotzdem. Für einen Fahrzeugwechsel deshalb immer **Fahrzeug ersetzen** nutzen.
+
+**Ersetzte (archivierte) Fahrzeuge anzeigen**: Häkchen unter der Liste. Zeigt stillgelegte Fahrzeuge mit Nachfolger und Datum (Kapitel 10.3).
 
 ### 15.5 Datenschutz (DSGVO)
 

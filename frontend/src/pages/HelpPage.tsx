@@ -314,7 +314,7 @@ const SECTIONS: HelpSection[] = [
     title: "Fahrzeugbestände & Nachschub",
     icon: <DirectionsCar />,
     roles: ["MANAGER", "WAREHOUSE"],
-    keywords: ["fahrzeug", "fleet", "bestand", "kennzeichen", "techniker", "nachschub", "anforderung", "bereitstellen", "klonen", "neues fahrzeug"],
+    keywords: ["fahrzeug", "fleet", "bestand", "kennzeichen", "techniker", "nachschub", "anforderung", "bereitstellen", "klonen", "neues fahrzeug", "fahrzeugwechsel", "ersetzen", "umbuchen", "archiviert"],
     content: (
       <Box>
         <SectionTitle>Bestände ansehen</SectionTitle>
@@ -328,13 +328,31 @@ const SECTIONS: HelpSection[] = [
           <Step>Teile hinlegen, Menge eintragen, <strong>Bereitstellen</strong> (oder <strong>Alles</strong>). Der Techniker wird benachrichtigt.</Step>
           <Step>Der Techniker übernimmt mit <strong>+X vom Lager</strong> bzw. <strong>Erhalten</strong> – damit ist der Bestand gebucht.</Step>
         </List>
-        <SectionTitle>Neues Fahrzeug für einen Techniker</SectionTitle>
+        <SectionTitle>Fahrzeugwechsel: Techniker bekommt ein neues Fahrzeug</SectionTitle>
+        <Typography variant="body2" sx={{ mb: 0.5 }}>
+          <strong>Fahrzeug ersetzen</strong> bucht den Wagenbestand auf das neue Fahrzeug um, stellt den Techniker um und
+          legt das alte Fahrzeug still. Die Inventuren des alten Fahrzeugs bleiben vollständig erhalten. Nötig sind die Rechte
+          „Fahrzeuge anlegen“, „Fahrzeuge bearbeiten“ und „Bestand verwalten/klonen“.
+        </Typography>
         <List dense disablePadding>
-          <Step>Offene Inventur-Zählungen des alten Fahrzeugs zuerst buchen.</Step>
-          <Step>Benutzer &amp; Fahrzeuge → Fahrzeuge → beim alten Fahrzeug <strong>Fahrzeug ersetzen</strong> (Pfeil-Symbol), neues Kennzeichen eintragen.</Step>
-          <Step>Bestand, Sollmengen und offene Fehlteile ziehen mit um, der Techniker wird umgestellt. Das alte Fahrzeug wird archiviert, seine Inventuren bleiben erhalten.</Step>
+          <Step><strong>Vorher:</strong> Wurde das alte Fahrzeug in einer laufenden Inventur gezählt, dort beim Techniker <strong>Prüfen &amp; buchen</strong>. Sonst lehnt die App den Wechsel ab und nennt die Inventur.</Step>
+          <Step>Benutzer &amp; Fahrzeuge → Reiter <strong>Fahrzeuge</strong> → in der Zeile des <strong>alten</strong> Fahrzeugs das Pfeil-Symbol ⇄ <strong>Fahrzeug ersetzen</strong>.</Step>
+          <Step><strong>Neues Kennzeichen</strong> eintragen, Beschreibung prüfen (ist vom alten vorbelegt), <strong>Ersetzen und Bestand umbuchen</strong>.</Step>
+          <Step>Die grüne Meldung zeigt, wie viele Positionen und Stück umgebucht und wie viele Techniker umgestellt wurden.</Step>
+          <Step>Den Techniker bitten, die App einmal neu zu laden. Danach sieht er in „Mein Fahrzeug“ das neue Kennzeichen mit seinem Bestand.</Step>
         </List>
-        <Warn>Das alte Fahrzeug nicht löschen – sonst verlieren seine Inventuren die Fahrzeug-Zuordnung. Auch nicht einfach das Kennzeichen umbenennen, sonst hängt die alte Historie am neuen Fahrzeug.</Warn>
+        <SectionTitle>Was beim Wechsel passiert</SectionTitle>
+        <List dense disablePadding>
+          <Step><strong>Bestand und Soll-Mengen</strong> ziehen komplett auf das neue Fahrzeug, das alte steht danach auf 0.</Step>
+          <Step><strong>Offene Anforderungen</strong> (Fehlteile) hängen jetzt am neuen Fahrzeug, bereitgestellte Teile bleiben bereitgestellt.</Step>
+          <Step><strong>Techniker</strong>, denen das alte Fahrzeug zugeordnet war, bekommen das neue.</Step>
+          <Step><strong>Bewegungshistorie:</strong> pro Artikel zwei Korrektur-Buchungen mit Quelle „Fahrzeugwechsel“ (minus alt, plus neu). Sie zählen nicht als Verbrauch.</Step>
+          <Step><strong>Altes Fahrzeug:</strong> archiviert, nicht gelöscht. Es verschwindet aus allen Auswahllisten und ist nicht mehr bearbeitbar. Alte Inventuren zeigen weiter das alte Kennzeichen, auch in der Übersicht pro Mitarbeiter.</Step>
+          <Step><strong>Ansehen:</strong> unter der Fahrzeugliste „Ersetzte (archivierte) Fahrzeuge anzeigen“ (mit Nachfolger und Datum).</Step>
+          <Step><strong>Offline-Handy:</strong> Buchungen und Zählungen, die noch für das alte Fahrzeug gespeichert sind, landen beim Synchronisieren auf dem neuen.</Step>
+        </List>
+        <Tip>Nur ein Tippfehler im Kennzeichen? Dann <strong>Bearbeiten</strong> statt ersetzen. Ein zusätzlicher Kollege mit eigenem Wagen? <strong>Fahrzeug anlegen</strong> und optional <strong>Bestand klonen</strong>. Der Wechsel lässt sich in der App nicht rückgängig machen, also das neue Kennzeichen vorher prüfen.</Tip>
+        <Warn>Das alte Fahrzeug nie löschen: Seine Inventuren verlieren sonst die Fahrzeug-Zuordnung, Bestand und Inventur-Status gehen verloren. Auch nicht einfach das Kennzeichen umbenennen, wenn es ein anderer Wagen ist, sonst steht die ganze alte Historie unter dem neuen Kennzeichen.</Warn>
       </Box>
     ),
   },
@@ -553,9 +571,12 @@ const SECTIONS: HelpSection[] = [
         </List>
         <SectionTitle>Fahrzeuge</SectionTitle>
         <List dense disablePadding>
-          <Step><strong>Fahrzeug anlegen</strong>: Kennzeichen und Beschreibung. Zugeordnet wird es im Benutzer.</Step>
-          <Step><strong>Bestand klonen</strong>: Soll-Mengen von einem Fahrzeug aufs andere kopieren, optional mit Ist-Mengen.</Step>
-          <Step><strong>Fahrzeug ersetzen</strong>: Fahrzeugwechsel eines Technikers. Bestand wird umgebucht, das alte Fahrzeug archiviert (unter „Ersetzte Fahrzeuge anzeigen“).</Step>
+          <Step><strong>Fahrzeug anlegen</strong>: Kennzeichen und Beschreibung (z. B. Name des Technikers). Zugeordnet wird es im Benutzer (Feld <strong>Fahrzeug</strong>).</Step>
+          <Step>Als <strong>Super-Administrator</strong> (ohne eigene Niederlassung) zusätzlich die <strong>Niederlassung</strong> wählen; bei nur einer ist sie vorausgewählt. Alle anderen legen automatisch in ihrer Niederlassung an.</Step>
+          <Step>Speichern klappt nicht? Das Fenster nennt den Grund, z. B. „Kennzeichen bereits vergeben“.</Step>
+          <Step><strong>Bestand klonen</strong>: Soll-Mengen von einem Fahrzeug aufs andere kopieren, optional mit Ist-Mengen. Das Quellfahrzeug behält seinen Bestand.</Step>
+          <Step><strong>Fahrzeug ersetzen</strong> (⇄): Fahrzeugwechsel eines Technikers. Bestand wird umgebucht, das alte Fahrzeug archiviert. Ausführlich unter „Fahrzeugbestände &amp; Nachschub“.</Step>
+          <Step><strong>Löschen</strong> nur für versehentlich angelegte, nie benutzte Fahrzeuge.</Step>
         </List>
         <Warn>Nach 10 falschen Passwörtern ist ein Konto 15 Minuten gesperrt; die Sperre läuft von selbst ab.</Warn>
       </Box>
