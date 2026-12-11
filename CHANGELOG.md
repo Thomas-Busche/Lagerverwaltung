@@ -5,6 +5,25 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.12.0] – 2026-12-11 · Fahrzeug stilllegen, Kennzeichen wiederverwenden
+
+**Kurz:** Fahrzeuge, die ohne Nachfolger abgegeben werden, lassen sich jetzt **stilllegen**, statt sie zu löschen. Die Teile gehen zurück ins Teilelager oder bleiben auf dem Fahrzeug, die Inventuren bleiben erhalten. Außerdem muss ein Kennzeichen nur noch unter den aktiven Fahrzeugen eindeutig sein, damit es nach Jahren an einem anderen Fahrzeug wiederkommen kann.
+
+**Nach dem Update:** Beim Start läuft eine Datenbank-Migration (neuer eindeutiger Index für aktive Kennzeichen), danach ist nichts von Hand nötig.
+
+### Neu
+- **Fahrzeug stilllegen** (Fahrzeuge → Ein/Aus-Symbol, Rechte `vehicles.edit` und `stock.manage`): archiviert ein Fahrzeug ohne Nachfolger. Wahlweise **Teile ins Lager zurückbuchen** (Teilelager vorausgewählt; jeder Artikel auf seinen Lagerplatz, wenn der im gewählten Lager liegt, sonst ins Lager) mit Korrektur-Buchungen „Fahrzeug stillgelegt“, oder **Teile auf dem Fahrzeug lassen**. Soll-Mengen gehen auf 0, offene Anforderungen entfallen, der Techniker verliert die Zuordnung. Ungebuchte Inventur-Differenzen blockieren wie beim Ersetzen.
+- **Kennzeichen wiederverwenden:** Ein Kennzeichen ist nur noch unter den aktiven Fahrzeugen einer Niederlassung eindeutig. Ein neues Fahrzeug mit dem Kennzeichen eines archivierten ist ein eigener Datensatz, die alten Inventuren bleiben beim archivierten.
+
+### Fehlerbehebung
+- **Kennzeichen beim Bearbeiten:** Umbenennen auf ein bereits vergebenes Kennzeichen gibt eine klare Meldung statt eines Serverfehlers.
+- **Dashboard:** Anforderungen archivierter Fahrzeuge erscheinen nicht mehr unter den offenen Anforderungen.
+
+### Dokumentation
+- Handbuch 10.4 „Fahrzeug stilllegen“, 10.5 „Kennzeichen kommt wieder“, 10.6 „Wie lange bleiben archivierte Fahrzeuge?“, 15.4 und Hilfe-Seite ergänzt.
+
+---
+
 ## [4.11.1] – 2026-12-11 · Handbuch: Fahrzeugwechsel ausführlich
 
 **Kurz:** Handbuch (Kapitel 10.3 und 15.4) und Hilfe-Seite erklären „Fahrzeug ersetzen“ und das Anlegen von Fahrzeugen jetzt Schritt für Schritt. Keine Änderung an der Funktion.

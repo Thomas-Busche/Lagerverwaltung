@@ -25,17 +25,22 @@ import {
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import PowerSettingsNewIcon from "@mui/icons-material/PowerSettingsNew";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
 import useVehiclesStore from "../store/useVehiclesStore";
 import useAuthStore from "../store/useAuthStore";
 import type {
   BranchDto,
+  LocationDto,
+  RetireStockHandling,
   ReplaceVehicleRequest,
   VehicleDto,
   CreateVehicleRequest,
   UpdateVehicleRequest,
   CloneVehicleStockRequest,
 } from "../utils/api";
-import { cloneVehicleStock, fetchBranches, fetchVehicles, replaceVehicle } from "../utils/api";
+import { cloneVehicleStock, fetchBranches, fetchLocations, fetchVehicles, replaceVehicle, retireVehicle } from "../utils/api";
 
 const initialForm: CreateVehicleRequest = {
   licensePlate: "",
@@ -78,6 +83,14 @@ const VehiclesPage = () => {
   const [isReplacing, setIsReplacing] = useState(false);
   const [replaceMessage, setReplaceMessage] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+
+  // Stilllegen: archive without successor
+  const [retireTarget, setRetireTarget] = useState<VehicleDto | null>(null);
+  const [retireHandling, setRetireHandling] = useState<RetireStockHandling>("RETURN_TO_WAREHOUSE");
+  const [retireWarehouseId, setRetireWarehouseId] = useState("");
+  const [warehouses, setWarehouses] = useState<LocationDto[]>([]);
+  const [retireError, setRetireError] = useState<string | null>(null);
+  const [isRetiring, setIsRetiring] = useState(false);
   const [archivedVehicles, setArchivedVehicles] = useState<VehicleDto[]>([]);
 
   useEffect(() => {
@@ -102,6 +115,63 @@ const VehiclesPage = () => {
     setReplaceTarget(vehicle);
     setReplaceForm({ licensePlate: "", description: vehicle.description });
     setReplaceError(null);
+  };
+
+  const openRetire = async (vehicle: VehicleDto) => {
+    setRetireTarget(vehicle);
+    setRetireHandling("RETURN_TO_WAREHOUSE");
+    setRetireError(null);
+    try {
+      const all = await fetchLocations({ type: "WAREHOUSE" });
+      const inBranch = all.filter(
+        (location) => location.type === "WAREHOUSE" && (!vehicle.branchId || location.branchId === vehicle.branchId),
+      );
+      setWarehouses(inBranch);
+      // Usually the parts go back to the Teilelager
+      const preferred = inBranch.find((location) =>
+        `${location.name ?? ""} ${location.code}`.toLowerCase().includes("teilelager"),
+      );
+      setRetireWarehouseId(preferred?.id ?? inBranch[0]?.id ?? "");
+    } catch (err) {
+      console.error(err);
+      setWarehouses([]);
+      setRetireWarehouseId("");
+    }
+  };
+
+  const handleRetire = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!retireTarget) return;
+    if (retireHandling === "RETURN_TO_WAREHOUSE" && !retireWarehouseId) {
+      setRetireError("Bitte das Lager wählen, in das die Teile zurückgehen.");
+      return;
+    }
+    setIsRetiring(true);
+    setRetireError(null);
+    try {
+      const result = await retireVehicle(retireTarget.id, {
+        stockHandling: retireHandling,
+        ...(retireHandling === "RETURN_TO_WAREHOUSE" ? { warehouseLocationId: retireWarehouseId } : {}),
+      });
+      const stockText =
+        retireHandling === "RETURN_TO_WAREHOUSE"
+          ? `${result.returnedPositions} Positionen (${result.returnedQuantity} Stück) ins Lager zurückgebucht`
+          : `${result.keptQuantity} Stück bleiben auf dem Fahrzeug`;
+      setReplaceMessage(
+        `${result.archived.licensePlate} wurde stillgelegt: ${stockText}, ` +
+          `${result.unassignedUsers} Techniker abgemeldet, ${result.cancelledRequests} offene Anforderungen entfernt. ` +
+          "Die Inventuren bleiben erhalten.",
+      );
+      setRetireTarget(null);
+      await loadVehicles();
+      if (showArchived) await loadArchived();
+    } catch (err: any) {
+      console.error(err);
+      const message = err?.response?.data?.message;
+      setRetireError(Array.isArray(message) ? message.join(", ") : message || "Fahrzeug konnte nicht stillgelegt werden.");
+    } finally {
+      setIsRetiring(false);
+    }
   };
 
   const handleReplace = async (event: React.FormEvent) => {
@@ -409,6 +479,13 @@ const VehiclesPage = () => {
                       </IconButton>
                     </Tooltip>
                   )}
+                  {canCloneStock && (
+                    <Tooltip title="Fahrzeug stilllegen (ohne Nachfolger)">
+                      <IconButton size="small" onClick={() => void openRetire(vehicle)}>
+                        <PowerSettingsNewIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   <Tooltip title="Löschen">
                     <IconButton
                       size="small"
@@ -435,7 +512,7 @@ const VehiclesPage = () => {
       <FormControlLabel
         sx={{ mt: 1 }}
         control={<Checkbox checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />}
-        label="Ersetzte (archivierte) Fahrzeuge anzeigen"
+        label="Ersetzte und stillgelegte (archivierte) Fahrzeuge anzeigen"
       />
       {showArchived && (
         <Paper sx={{ backgroundColor: "background.paper", mt: 1 }}>
@@ -450,12 +527,14 @@ const VehiclesPage = () => {
             </TableHead>
             <TableBody>
               {archivedVehicles.map((vehicle) => {
-                const successor = vehicles.find((entry: VehicleDto) => entry.id === vehicle.replacedByVehicleId);
+                const successor = [...vehicles, ...archivedVehicles].find(
+                  (entry: VehicleDto) => entry.id === vehicle.replacedByVehicleId,
+                );
                 return (
                   <TableRow key={vehicle.id}>
                     <TableCell>{vehicle.licensePlate}</TableCell>
                     <TableCell>{vehicle.description}</TableCell>
-                    <TableCell>{successor ? successor.licensePlate : "–"}</TableCell>
+                    <TableCell>{successor ? successor.licensePlate : vehicle.replacedByVehicleId ? "–" : "stillgelegt"}</TableCell>
                     <TableCell>
                       {vehicle.archivedAt ? new Date(vehicle.archivedAt).toLocaleDateString("de-DE") : "–"}
                     </TableCell>
@@ -465,7 +544,7 @@ const VehiclesPage = () => {
               {archivedVehicles.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} align="center">
-                    Keine ersetzten Fahrzeuge.
+                    Keine archivierten Fahrzeuge.
                   </TableCell>
                 </TableRow>
               )}
@@ -473,6 +552,64 @@ const VehiclesPage = () => {
           </Table>
         </Paper>
       )}
+
+      <Dialog open={Boolean(retireTarget)} onClose={() => !isRetiring && setRetireTarget(null)} fullWidth maxWidth="sm">
+        <form onSubmit={handleRetire}>
+          <DialogTitle>Fahrzeug stilllegen: {retireTarget?.licensePlate}</DialogTitle>
+          <DialogContent dividers>
+            <Typography variant="body2" sx={{ mb: 2 }}>
+              Für ein Fahrzeug, das ohne Nachfolger abgegeben wird. Es wird archiviert, nicht gelöscht: Inventuren und
+              Buchungen bleiben erhalten. Der Techniker verliert die Zuordnung, Soll-Mengen werden auf 0 gesetzt und
+              offene Anforderungen entfernt. Das Kennzeichen ist danach wieder frei.
+            </Typography>
+            <RadioGroup
+              value={retireHandling}
+              onChange={(e) => setRetireHandling(e.target.value as RetireStockHandling)}
+            >
+              <FormControlLabel
+                value="RETURN_TO_WAREHOUSE"
+                control={<Radio />}
+                label="Teile ins Lager zurückbuchen"
+              />
+              {retireHandling === "RETURN_TO_WAREHOUSE" && (
+                <TextField
+                  select
+                  label="Lager"
+                  value={retireWarehouseId}
+                  onChange={(e) => setRetireWarehouseId(e.target.value)}
+                  size="small"
+                  sx={{ ml: 4, mb: 1, maxWidth: 360 }}
+                  helperText="Jeder Artikel geht auf seinen Lagerplatz, wenn der in diesem Lager liegt, sonst ins Lager selbst."
+                >
+                  {warehouses.map((location) => (
+                    <MenuItem key={location.id} value={location.id}>
+                      {location.name ? `${location.name} (${location.code})` : location.code}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+              <FormControlLabel
+                value="KEEP_ON_VEHICLE"
+                control={<Radio />}
+                label="Teile auf dem Fahrzeug lassen"
+              />
+            </RadioGroup>
+            {retireError && (
+              <Alert severity="error" sx={{ mt: 1 }}>
+                {retireError}
+              </Alert>
+            )}
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setRetireTarget(null)} disabled={isRetiring}>
+              Abbrechen
+            </Button>
+            <Button type="submit" variant="contained" color="warning" disabled={isRetiring}>
+              {isRetiring ? "Lege still..." : "Stilllegen"}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
 
       <Dialog open={Boolean(replaceTarget)} onClose={() => !isReplacing && setReplaceTarget(null)} fullWidth maxWidth="sm">
         <form onSubmit={handleReplace}>
