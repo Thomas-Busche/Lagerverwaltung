@@ -519,13 +519,19 @@ Fällt ein Fahrzeugartikel unter sein Soll, entsteht automatisch eine **Anforder
 
 ### 10.3 Neues Fahrzeug für einen Techniker
 
-1. **Benutzer & Fahrzeuge** → Reiter **Fahrzeuge** → **Fahrzeug anlegen** (Kennzeichen, Beschreibung).
-2. Im selben Reiter **Bestand klonen**: **Quellfahrzeug** = altes Fahrzeug, **Zielfahrzeug** = neues. Damit werden die Soll-Mengen übernommen. Mit **Ist-Mengen mitkopieren** auch die Bestände (nur wenn die Teile wirklich mit umziehen).
-3. Ohne Ist-Mengen: Teile im alten Fahrzeug aus-, im neuen einbuchen.
-4. Reiter **Benutzer** → Techniker **Bearbeiten** → **Fahrzeug** auf das neue umstellen.
-5. Das alte Fahrzeug löschen, wenn es nicht mehr gebraucht wird.
+Bekommt ein Techniker ein neues Fahrzeug, übernimmt **Fahrzeug ersetzen** alles in einem Schritt:
 
-> **Nicht einfach das Kennzeichen umbenennen**, wenn es ein anderes Fahrzeug ist: Sonst sieht die ganze Buchungshistorie so aus, als wäre sie im neuen Fahrzeug passiert. Umbenennen nur bei Tippfehlern.
+1. Offene Inventur-Zählungen des alten Fahrzeugs zuerst **buchen**. Solange dort noch ungebuchte Differenzen stehen, lehnt die App den Wechsel ab und nennt die Inventur.
+2. **Benutzer & Fahrzeuge** → Reiter **Fahrzeuge** → beim alten Fahrzeug auf das Pfeil-Symbol **Fahrzeug ersetzen**.
+3. **Neues Kennzeichen** und **Beschreibung** eintragen → **Ersetzen und Bestand umbuchen**.
+
+Dabei passiert:
+- Der komplette Wagenbestand samt Soll-Mengen und offenen Fehlteil-Anforderungen zieht auf das neue Fahrzeug um. In der Bewegungshistorie stehen zwei Korrektur-Buchungen mit Quelle **Fahrzeugwechsel** (aus dem alten, ins neue Fahrzeug). Sie zählen nicht als Verbrauch.
+- Alle Benutzer, denen das alte Fahrzeug zugeordnet war, bekommen das neue.
+- Das alte Fahrzeug wird **archiviert**, nicht gelöscht. Es verschwindet aus den Auswahllisten, seine Inventuren behalten Kennzeichen und Zählungen. In der Inventur-Übersicht pro Mitarbeiter erscheint der Techniker bei alten Inventuren weiter mit dem alten Fahrzeug. Archivierte Fahrzeuge zeigt das Häkchen **Ersetzte (archivierte) Fahrzeuge anzeigen**.
+- Buchungen, die ein Handy noch offline für das alte Fahrzeug gespeichert hat, landen beim Synchronisieren automatisch auf dem neuen.
+
+> **Das alte Fahrzeug nicht löschen**: Beim Löschen verlieren seine Inventuren die Fahrzeug-Zuordnung, Bestand und Lagerort gehen verloren. **Nicht einfach das Kennzeichen umbenennen**, wenn es ein anderes Fahrzeug ist: Sonst sieht die ganze Buchungshistorie so aus, als wäre sie im neuen Fahrzeug passiert. Umbenennen nur bei Tippfehlern.
 
 ---
 
@@ -757,7 +763,7 @@ Reiter **Rollen verwalten** → **Rolle anlegen** → **Name** und **Beschreibun
 
 Reiter **Fahrzeuge** → **Fahrzeug anlegen** → **Kennzeichen** und **Beschreibung** (z. B. Name des Technikers) → **Speichern**. Zugeordnet wird das Fahrzeug im Benutzer (Feld **Fahrzeug**).
 
-**Bestand klonen**: kopiert die Soll-Mengen eines Fahrzeugs auf ein anderes, z. B. für einen neuen Kollegen mit gleichem Einsatzgebiet. Ablauf bei einem Fahrzeugwechsel siehe Kapitel 10.3.
+**Bestand klonen**: kopiert die Soll-Mengen eines Fahrzeugs auf ein anderes, z. B. für einen neuen Kollegen mit gleichem Einsatzgebiet. Bei einem Fahrzeugwechsel stattdessen **Fahrzeug ersetzen** nutzen, siehe Kapitel 10.3.
 
 ### 15.5 Datenschutz (DSGVO)
 

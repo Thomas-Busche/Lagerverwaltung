@@ -224,7 +224,9 @@ export class StockService {
   async recordMovement(dto: RecordMovementDto, manager?: EntityManager) {
     const item = await this.resolveItem(dto);
 
-    const vehicle = dto.vehicleId ? await this.vehiclesService.findOne(dto.vehicleId) : null;
+    const namedVehicle = dto.vehicleId ? await this.vehiclesService.findOne(dto.vehicleId) : null;
+    // Offline devices may still book on a vehicle that was replaced meanwhile: follow it to the successor.
+    const vehicle = namedVehicle ? await this.vehiclesService.resolveActive(namedVehicle) : null;
     const user = dto.userId ? await this.usersService.findOneById(dto.userId) : null;
     const location = dto.locationId
       ? await this.locationsService.findOne(dto.locationId)

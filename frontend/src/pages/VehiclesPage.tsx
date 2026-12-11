@@ -24,15 +24,18 @@ import {
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import useVehiclesStore from "../store/useVehiclesStore";
 import useAuthStore from "../store/useAuthStore";
 import type {
   BranchDto,
+  ReplaceVehicleRequest,
+  VehicleDto,
   CreateVehicleRequest,
   UpdateVehicleRequest,
   CloneVehicleStockRequest,
 } from "../utils/api";
-import { cloneVehicleStock, fetchBranches } from "../utils/api";
+import { cloneVehicleStock, fetchBranches, fetchVehicles, replaceVehicle } from "../utils/api";
 
 const initialForm: CreateVehicleRequest = {
   licensePlate: "",
@@ -68,10 +71,68 @@ const VehiclesPage = () => {
   const [cloneError, setCloneError] = useState<string | null>(null);
   const [isCloning, setIsCloning] = useState(false);
 
+  // Fahrzeugwechsel: the old vehicle hands over stock and technicians and is archived
+  const [replaceTarget, setReplaceTarget] = useState<VehicleDto | null>(null);
+  const [replaceForm, setReplaceForm] = useState<ReplaceVehicleRequest>({ licensePlate: "", description: "" });
+  const [replaceError, setReplaceError] = useState<string | null>(null);
+  const [isReplacing, setIsReplacing] = useState(false);
+  const [replaceMessage, setReplaceMessage] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [archivedVehicles, setArchivedVehicles] = useState<VehicleDto[]>([]);
+
   useEffect(() => {
     void loadVehicles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const loadArchived = async () => {
+    try {
+      const all = await fetchVehicles(true);
+      setArchivedVehicles(all.filter((vehicle) => vehicle.archivedAt));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    if (showArchived) void loadArchived();
+  }, [showArchived]);
+
+  const openReplace = (vehicle: VehicleDto) => {
+    setReplaceTarget(vehicle);
+    setReplaceForm({ licensePlate: "", description: vehicle.description });
+    setReplaceError(null);
+  };
+
+  const handleReplace = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!replaceTarget) return;
+    const licensePlate = replaceForm.licensePlate.trim().toUpperCase();
+    const description = replaceForm.description.trim();
+    if (!licensePlate || !description) {
+      setReplaceError("Bitte Kennzeichen und Beschreibung des neuen Fahrzeugs eingeben.");
+      return;
+    }
+    setIsReplacing(true);
+    setReplaceError(null);
+    try {
+      const result = await replaceVehicle(replaceTarget.id, { licensePlate, description });
+      setReplaceMessage(
+        `${result.archived.licensePlate} wurde durch ${result.vehicle.licensePlate} ersetzt: ` +
+          `${result.movedPositions} Positionen (${result.movedQuantity} Stück) umgebucht, ` +
+          `${result.reassignedUsers} Techniker umgestellt. Die Inventuren bleiben beim alten Fahrzeug.`,
+      );
+      setReplaceTarget(null);
+      await loadVehicles();
+      if (showArchived) await loadArchived();
+    } catch (err: any) {
+      console.error(err);
+      const message = err?.response?.data?.message;
+      setReplaceError(Array.isArray(message) ? message.join(", ") : message || "Fahrzeug konnte nicht ersetzt werden.");
+    } finally {
+      setIsReplacing(false);
+    }
+  };
 
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -313,6 +374,11 @@ const VehiclesPage = () => {
           </Grid>
         </Paper>
       )}
+      {replaceMessage && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setReplaceMessage(null)}>
+          {replaceMessage}
+        </Alert>
+      )}
       <Paper sx={{ backgroundColor: "background.paper" }}>
         <Table size="small">
           <TableHead>
@@ -336,6 +402,13 @@ const VehiclesPage = () => {
                       <EditIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>
+                  {canCloneStock && (
+                    <Tooltip title="Fahrzeug ersetzen (Bestand umbuchen)">
+                      <IconButton size="small" onClick={() => openReplace(vehicle)}>
+                        <SwapHorizIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   <Tooltip title="Löschen">
                     <IconButton
                       size="small"
@@ -358,6 +431,97 @@ const VehiclesPage = () => {
           </TableBody>
         </Table>
       </Paper>
+
+      <FormControlLabel
+        sx={{ mt: 1 }}
+        control={<Checkbox checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />}
+        label="Ersetzte (archivierte) Fahrzeuge anzeigen"
+      />
+      {showArchived && (
+        <Paper sx={{ backgroundColor: "background.paper", mt: 1 }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Kennzeichen</TableCell>
+                <TableCell>Beschreibung</TableCell>
+                <TableCell>Ersetzt durch</TableCell>
+                <TableCell>Archiviert am</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {archivedVehicles.map((vehicle) => {
+                const successor = vehicles.find((entry: VehicleDto) => entry.id === vehicle.replacedByVehicleId);
+                return (
+                  <TableRow key={vehicle.id}>
+                    <TableCell>{vehicle.licensePlate}</TableCell>
+                    <TableCell>{vehicle.description}</TableCell>
+                    <TableCell>{successor ? successor.licensePlate : "–"}</TableCell>
+                    <TableCell>
+                      {vehicle.archivedAt ? new Date(vehicle.archivedAt).toLocaleDateString("de-DE") : "–"}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {archivedVehicles.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} align="center">
+                    Keine ersetzten Fahrzeuge.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Paper>
+      )}
+
+      <Dialog open={Boolean(replaceTarget)} onClose={() => !isReplacing && setReplaceTarget(null)} fullWidth maxWidth="sm">
+        <form onSubmit={handleReplace}>
+          <DialogTitle>Fahrzeug ersetzen: {replaceTarget?.licensePlate}</DialogTitle>
+          <DialogContent dividers>
+            <Typography variant="body2" sx={{ mb: 2 }}>
+              Das neue Fahrzeug übernimmt den kompletten Wagenbestand mit Sollmengen und offenen Fehlteilen,
+              der Techniker wird auf das neue Fahrzeug umgestellt. Das alte Fahrzeug wird archiviert, nicht
+              gelöscht: Seine Inventuren und Buchungen bleiben erhalten. Die Umbuchung erscheint in der
+              Bewegungshistorie als „Fahrzeugwechsel“.
+            </Typography>
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  label="Neues Kennzeichen"
+                  value={replaceForm.licensePlate}
+                  onChange={(e) => setReplaceForm((prev) => ({ ...prev, licensePlate: e.target.value }))}
+                  fullWidth
+                  required
+                  autoFocus
+                  inputProps={{ style: { textTransform: "uppercase" } }}
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <TextField
+                  label="Beschreibung"
+                  value={replaceForm.description}
+                  onChange={(e) => setReplaceForm((prev) => ({ ...prev, description: e.target.value }))}
+                  fullWidth
+                  required
+                />
+              </Grid>
+              {replaceError && (
+                <Grid item xs={12}>
+                  <Alert severity="error">{replaceError}</Alert>
+                </Grid>
+              )}
+            </Grid>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setReplaceTarget(null)} disabled={isReplacing}>
+              Abbrechen
+            </Button>
+            <Button type="submit" variant="contained" disabled={isReplacing}>
+              {isReplacing ? "Ersetze..." : "Ersetzen und Bestand umbuchen"}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
 
       <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
         <form onSubmit={handleSubmit}>
@@ -433,7 +597,9 @@ const VehiclesPage = () => {
       >
         <DialogTitle>Fahrzeug löschen</DialogTitle>
         <DialogContent dividers>
-          Möchtest du dieses Fahrzeug wirklich entfernen?
+          Möchtest du dieses Fahrzeug wirklich entfernen? Dabei gehen sein Bestand und seine
+          Inventur-Zuordnung verloren. Bekommt ein Techniker ein neues Fahrzeug, nutze stattdessen
+          „Fahrzeug ersetzen“.
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)}>Abbrechen</Button>
