@@ -9,6 +9,7 @@ import { StockLevel } from "../stock/entities/stock-level.entity";
 import { User } from "../users/entities/user.entity";
 import { UsersService } from "../users/users.service";
 import { Vehicle } from "../vehicles/entities/vehicle.entity";
+import { VehiclesService } from "../vehicles/vehicles.service";
 
 import { InventoryLine } from "./entities/inventory-line.entity";
 import { InventorySession, InventorySessionStatus } from "./entities/inventory-session.entity";
@@ -90,11 +91,12 @@ export class InventoryUserScopeService {
     private readonly locationsService: LocationsService,
     private readonly loggingService: LoggingService,
     private readonly dataSource: DataSource,
+    private readonly vehiclesService: VehiclesService,
   ) {}
 
   /** Lines of the session that belong to the user's vehicle and/or warehouses. */
   async getLinesForUser(session: InventorySession, userId: string): Promise<InventoryLine[]> {
-    const scope = await this.resolveScope(userId, session.branchId);
+    const scope = await this.resolveScope(userId, session);
     return this.filterLinesInScope(session.lines ?? [], scope);
   }
 
@@ -112,7 +114,7 @@ export class InventoryUserScopeService {
     if (!user || (!user.vehicleId && inventoryWarehousesOf(user).length === 0)) {
       return lines;
     }
-    const scope = await this.buildScope(user, session.branchId);
+    const scope = await this.buildScope(user, session);
     const scopeLineIds = new Set(this.filterLinesInScope(lines, scope).map((line) => line.id));
     return lines.filter((line) => scopeLineIds.has(line.id) || line.countedByUserId === requester.id);
   }
@@ -128,7 +130,7 @@ export class InventoryUserScopeService {
 
     const rows: InventoryUserScopeStatusDto[] = [];
     for (const participant of participants) {
-      const scope = await this.buildScope(participant, session.branchId);
+      const scope = await this.buildScope(participant, session);
       const lines = this.filterLinesInScope(session.lines ?? [], scope);
       const userStatus = userStatuses.find((entry) => entry.userId === participant.id);
       const vehicleStatus = scope.vehicleId
@@ -163,7 +165,7 @@ export class InventoryUserScopeService {
   ): Promise<InventoryUserScopeReviewDto> {
     this.ensureMayAccessUser(requester, userId);
     const session = await this.loadSession(sessionId, requester.branchId);
-    const scope = await this.resolveScope(userId, session.branchId);
+    const scope = await this.resolveScope(userId, session);
     const lines = this.filterLinesInScope(session.lines ?? [], scope);
     const lineIds = new Set(lines.map((line) => line.id));
 
@@ -202,7 +204,7 @@ export class InventoryUserScopeService {
   async submitOwnWarehouseScope(sessionId: string, requester: InventoryRequester): Promise<InventoryUserScopeStatusDto[]> {
     const session = await this.loadSession(sessionId, requester.branchId);
     this.ensureSessionDraft(session);
-    const scope = await this.resolveScope(requester.id, session.branchId);
+    const scope = await this.resolveScope(requester.id, session);
     if (this.filterLinesInScope(session.lines ?? [], scope).length === 0) {
       throw new BadRequestException("Für deinen Lagerbereich liegen keine Inventurzeilen vor.");
     }
@@ -227,7 +229,7 @@ export class InventoryUserScopeService {
   async bookUserScope(sessionId: string, userId: string, requester: InventoryRequester) {
     const session = await this.loadSession(sessionId, requester.branchId);
     this.ensureSessionDraft(session);
-    const scope = await this.resolveScope(userId, session.branchId);
+    const scope = await this.resolveScope(userId, session);
     const lineIds = this.filterLinesInScope(session.lines ?? [], scope).map((line) => line.id);
     if (lineIds.length === 0) {
       throw new BadRequestException("Für diesen Benutzer liegen keine Inventurzeilen vor.");
@@ -267,7 +269,7 @@ export class InventoryUserScopeService {
   async reopenUserScope(sessionId: string, userId: string, requester: InventoryRequester) {
     const session = await this.loadSession(sessionId, requester.branchId);
     this.ensureSessionDraft(session);
-    const scope = await this.resolveScope(userId, session.branchId);
+    const scope = await this.resolveScope(userId, session);
 
     const userStatus = await this.userStatusRepository.findOne({
       where: { session: { id: sessionId }, userId },
@@ -347,7 +349,7 @@ export class InventoryUserScopeService {
     return branchUsers.filter((entry) => !!entry.vehicleId || inventoryWarehousesOf(entry).length > 0);
   }
 
-  private async resolveScope(userId: string, branchId: string | null): Promise<UserScope> {
+  private async resolveScope(userId: string, session: InventorySession): Promise<UserScope> {
     const user = await this.usersService.findOneById(userId);
     if (!user) {
       throw new NotFoundException("Benutzer nicht gefunden.");
@@ -357,16 +359,28 @@ export class InventoryUserScopeService {
         "Dem Benutzer ist weder ein Fahrzeug noch ein Lager zugeordnet. Bitte zuerst zuweisen.",
       );
     }
-    return this.buildScope(user, branchId);
+    return this.buildScope(user, session);
   }
 
-  private async buildScope(user: User, branchId: string | null): Promise<UserScope> {
+  private async buildScope(user: User, session: InventorySession): Promise<UserScope> {
     const warehouseLocationIds = new Set<string>();
     for (const location of inventoryWarehousesOf(user)) {
-      const descendantIds = await this.locationsService.getDescendantLocationIds(location.id, branchId);
+      const descendantIds = await this.locationsService.getDescendantLocationIds(location.id, session.branchId);
       descendantIds.forEach((id) => warehouseLocationIds.add(id));
     }
-    return { user, vehicleId: user.vehicleId ?? null, warehouseLocationIds };
+    return { user, vehicleId: await this.vehicleForSession(user.vehicleId ?? null, session), warehouseLocationIds };
+  }
+
+  /**
+   * The user's vehicle as far as this session is concerned. After "Fahrzeug ersetzen" an older
+   * session holds the count of the replaced vehicle, so it stays the user's scope there.
+   */
+  private async vehicleForSession(vehicleId: string | null, session: InventorySession): Promise<string | null> {
+    if (!vehicleId) return null;
+    const countedVehicleIds = new Set((session.lines ?? []).map((line) => line.vehicle?.id).filter(Boolean));
+    if (countedVehicleIds.size === 0 || countedVehicleIds.has(vehicleId)) return vehicleId;
+    const predecessorIds = await this.vehiclesService.findPredecessorIds(vehicleId);
+    return predecessorIds.find((id) => countedVehicleIds.has(id)) ?? vehicleId;
   }
 
   private filterLinesInScope(lines: InventoryLine[], scope: UserScope): InventoryLine[] {

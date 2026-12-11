@@ -5,6 +5,25 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.11.0] – 2026-12-11 · Fahrzeug ersetzen, Fahrzeug anlegen als Super-Admin
+
+**Kurz:** Bekommt ein Techniker ein neues Fahrzeug, bucht **Fahrzeug ersetzen** den kompletten Wagenbestand vom alten auf das neue Fahrzeug um und stellt den Techniker um. Das alte Fahrzeug wird archiviert statt gelöscht, seine Inventuren bleiben vollständig erhalten. Außerdem klappt „Fahrzeug anlegen“ wieder für Super-Admins.
+
+**Nach dem Update:** Beim Start läuft eine Datenbank-Migration (zwei neue Spalten in `vehicles`), danach ist nichts von Hand nötig.
+
+### Neu
+- **Fahrzeug ersetzen** (Fahrzeuge → Pfeil-Symbol beim alten Fahrzeug, Recht `stock.manage`): neues Kennzeichen eintragen, fertig. Bestand, Soll-Mengen und offene Fehlteil-Anforderungen ziehen um, zugeordnete Techniker bekommen das neue Fahrzeug. Die Umbuchung steht in der Bewegungshistorie als Korrektur mit Quelle „Fahrzeugwechsel“ und zählt nicht als Verbrauch.
+- **Archiv statt Löschen:** Das alte Fahrzeug verschwindet aus allen Auswahllisten, bleibt aber für seine Inventuren und Buchungen erhalten („Ersetzte (archivierte) Fahrzeuge anzeigen“). Archivierte Fahrzeuge lassen sich nicht mehr bearbeiten.
+- **Alte Inventuren pro Mitarbeiter:** In Inventuren, die noch auf dem alten Fahrzeug gezählt wurden, bleibt das alte Fahrzeug der Bereich des Technikers (Übersicht, Prüfen, Export).
+- **Offline-Buchungen folgen dem Wechsel:** Buchungen und Inventur-Zählungen, die ein Handy noch für das alte Fahrzeug gespeichert hat, landen beim Synchronisieren auf dem neuen.
+- **Schutz:** Stehen für das alte Fahrzeug noch ungebuchte Inventur-Differenzen an, wird der Wechsel mit Hinweis auf die Inventur abgelehnt. Erst buchen, dann ersetzen.
+
+### Fehlerbehebung
+- **Fahrzeug anlegen als Super-Admin:** brach mit „Column 'branchId' cannot be null“ ab. Super-Admins wählen im Dialog jetzt die Niederlassung (bei nur einer vorausgewählt). Fehlt sie, kommt eine klare Meldung statt eines Serverfehlers, und der Dialog zeigt die Meldung des Servers an.
+- **Löschen-Dialog** weist darauf hin, dass beim Löschen Bestand und Inventur-Zuordnung verloren gehen, und verweist auf „Fahrzeug ersetzen“.
+
+---
+
 ## [4.10.4] – 2026-12-10 · Teilelager und Tonerlager wieder sauber getrennt
 
 **Kurz:** Auf einem Gerät, an dem vorher ein Techniker angemeldet war (z. B. ein Handy im Tonerlager), ploppten dessen „Artikel bereitgestellt“-Meldungen weiter auf, und das Dashboard konnte die Fehlteile des Technikers zeigen. Daten und Push-Meldungen auf einem Gerät gehören jetzt immer dem gerade angemeldeten Benutzer.

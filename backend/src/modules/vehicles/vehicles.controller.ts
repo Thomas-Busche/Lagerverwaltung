@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
 
 import { Permissions } from "../access-control/decorators/permissions.decorator";
@@ -6,6 +6,7 @@ import { PermissionsGuard } from "../access-control/guards/permissions.guard";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 
 import { CreateVehicleDto } from "./dto/create-vehicle.dto";
+import { ReplaceVehicleDto } from "./dto/replace-vehicle.dto";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
 import { Vehicle } from "./entities/vehicle.entity";
 import { VehiclesService } from "./vehicles.service";
@@ -17,8 +18,8 @@ export class VehiclesController {
 
   @Get()
   @Permissions("vehicles.view")
-  findAll(@Req() req: Request): Promise<Vehicle[]> {
-    return this.vehiclesService.findAll(req.user?.branchId);
+  findAll(@Req() req: Request, @Query("includeArchived") includeArchived?: string): Promise<Vehicle[]> {
+    return this.vehiclesService.findAll(req.user?.branchId, includeArchived === "true");
   }
 
   @Get(":id")
@@ -31,8 +32,20 @@ export class VehiclesController {
   @Permissions("vehicles.create")
   create(@Body() data: CreateVehicleDto, @Req() req: Request) {
     // Super-admin (branchId null in token) picks the target branch; everyone else is pinned to their own.
+    // vehicles.branchId is NOT NULL (migration 1741000000001), so a missing branch must fail with a clear 400
+    // instead of a 500 from the database.
     const branchId = req.user?.branchId ?? data.branchId ?? null;
+    if (!branchId) {
+      throw new BadRequestException("Bitte eine Niederlassung für das Fahrzeug wählen.");
+    }
     return this.vehiclesService.create({ licensePlate: data.licensePlate, description: data.description }, branchId);
+  }
+
+  /** Fahrzeugwechsel: new vehicle takes over stock and technicians, the old one is archived. */
+  @Post(":id/replace")
+  @Permissions("vehicles.create", "vehicles.edit", "stock.manage")
+  replace(@Req() req: Request, @Param("id") id: string, @Body() data: ReplaceVehicleDto) {
+    return this.vehiclesService.replace(id, data, req.user?.branchId, req.user?.id ?? null);
   }
 
   @Patch(":id")

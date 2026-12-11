@@ -16,6 +16,14 @@ export class Vehicle {
   @Column({ type: "char", length: 36, nullable: true })
   branchId!: string | null;
 
+  /** Set when the vehicle was replaced: hidden from lists, kept for its inventories and history. */
+  @Column({ type: "datetime", nullable: true, default: null })
+  archivedAt!: Date | null;
+
+  /** Successor after "Fahrzeug ersetzen" (soft reference, no FK). */
+  @Column({ type: "char", length: 36, nullable: true, default: null })
+  replacedByVehicleId!: string | null;
+
   @ManyToOne(() => Branch, { nullable: true, onDelete: "RESTRICT", eager: false })
   @JoinColumn({ name: "branchId" })
   branch!: Branch | null;

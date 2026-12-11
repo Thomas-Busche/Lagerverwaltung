@@ -330,11 +330,11 @@ const SECTIONS: HelpSection[] = [
         </List>
         <SectionTitle>Neues Fahrzeug für einen Techniker</SectionTitle>
         <List dense disablePadding>
-          <Step>Benutzer &amp; Fahrzeuge → Fahrzeuge → <strong>Fahrzeug anlegen</strong>.</Step>
-          <Step><strong>Bestand klonen</strong>: Quellfahrzeug (alt) → Zielfahrzeug (neu). „Ist-Mengen mitkopieren“ nur, wenn die Teile mit umziehen.</Step>
-          <Step>Im Benutzer des Technikers das neue Fahrzeug eintragen, altes Fahrzeug danach löschen.</Step>
+          <Step>Offene Inventur-Zählungen des alten Fahrzeugs zuerst buchen.</Step>
+          <Step>Benutzer &amp; Fahrzeuge → Fahrzeuge → beim alten Fahrzeug <strong>Fahrzeug ersetzen</strong> (Pfeil-Symbol), neues Kennzeichen eintragen.</Step>
+          <Step>Bestand, Sollmengen und offene Fehlteile ziehen mit um, der Techniker wird umgestellt. Das alte Fahrzeug wird archiviert, seine Inventuren bleiben erhalten.</Step>
         </List>
-        <Warn>Nicht einfach das Kennzeichen umbenennen, wenn es ein anderes Fahrzeug ist – sonst hängt die alte Buchungshistorie am neuen Fahrzeug.</Warn>
+        <Warn>Das alte Fahrzeug nicht löschen – sonst verlieren seine Inventuren die Fahrzeug-Zuordnung. Auch nicht einfach das Kennzeichen umbenennen, sonst hängt die alte Historie am neuen Fahrzeug.</Warn>
       </Box>
     ),
   },
@@ -555,6 +555,7 @@ const SECTIONS: HelpSection[] = [
         <List dense disablePadding>
           <Step><strong>Fahrzeug anlegen</strong>: Kennzeichen und Beschreibung. Zugeordnet wird es im Benutzer.</Step>
           <Step><strong>Bestand klonen</strong>: Soll-Mengen von einem Fahrzeug aufs andere kopieren, optional mit Ist-Mengen.</Step>
+          <Step><strong>Fahrzeug ersetzen</strong>: Fahrzeugwechsel eines Technikers. Bestand wird umgebucht, das alte Fahrzeug archiviert (unter „Ersetzte Fahrzeuge anzeigen“).</Step>
         </List>
         <Warn>Nach 10 falschen Passwörtern ist ein Konto 15 Minuten gesperrt; die Sperre läuft von selbst ab.</Warn>
       </Box>

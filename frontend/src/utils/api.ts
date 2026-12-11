@@ -217,6 +217,22 @@ export interface VehicleDto {
   id: string;
   licensePlate: string;
   description: string;
+  /** Set once the vehicle was replaced; such vehicles are only listed with includeArchived. */
+  archivedAt?: string | null;
+  replacedByVehicleId?: string | null;
+}
+
+export interface ReplaceVehicleRequest {
+  licensePlate: string;
+  description: string;
+}
+
+export interface ReplaceVehicleResult {
+  vehicle: VehicleDto;
+  archived: VehicleDto;
+  movedPositions: number;
+  movedQuantity: number;
+  reassignedUsers: number;
 }
 
 export interface CreateItemRequest {
@@ -258,9 +274,11 @@ export interface ItemsBulkPreviewResponse {
 export interface CreateVehicleRequest {
   licensePlate: string;
   description: string;
+  /** Only sent by super-admins (no branch of their own); everyone else is pinned server-side. */
+  branchId?: string;
 }
 
-export interface UpdateVehicleRequest extends Partial<CreateVehicleRequest> {}
+export interface UpdateVehicleRequest extends Partial<Omit<CreateVehicleRequest, "branchId">> {}
 
 export type RestockRequestStatus = "PENDING" | "APPROVED" | "FULFILLED" | "CANCELLED";
 
@@ -478,8 +496,10 @@ export const findItemByAnyCode = async (code: string): Promise<ItemDto | null> =
   }
 };
 
-export const fetchVehicles = async (): Promise<VehicleDto[]> => {
-  const response = await api.get<VehicleDto[]>("/vehicles");
+export const fetchVehicles = async (includeArchived = false): Promise<VehicleDto[]> => {
+  const response = await api.get<VehicleDto[]>("/vehicles", {
+    params: includeArchived ? { includeArchived: "true" } : undefined,
+  });
   return response.data;
 };
 
@@ -553,6 +573,15 @@ export const updateVehicle = async (
   payload: UpdateVehicleRequest,
 ): Promise<VehicleDto> => {
   const response = await api.patch<VehicleDto>(`/vehicles/${id}`, payload);
+  return response.data;
+};
+
+/** Fahrzeugwechsel: new vehicle takes over stock and technicians, the old one is archived. */
+export const replaceVehicle = async (
+  id: string,
+  payload: ReplaceVehicleRequest,
+): Promise<ReplaceVehicleResult> => {
+  const response = await api.post<ReplaceVehicleResult>(`/vehicles/${id}/replace`, payload);
   return response.data;
 };
 

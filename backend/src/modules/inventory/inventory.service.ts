@@ -274,6 +274,8 @@ export class InventoryService {
       if (!vehicle) {
         throw new NotFoundException("Vehicle not found");
       }
+      // A count synced late for a replaced vehicle belongs to its successor, which now holds the stock.
+      vehicle = await this.vehiclesService.resolveActive(vehicle);
     }
 
     let location: typeof item.storageLocation | null = null;
@@ -285,7 +287,7 @@ export class InventoryService {
       }
     }
 
-    await this.ensureVehicleEditable(dto.sessionId, dto.vehicleId || vehicle?.id || null);
+    await this.ensureVehicleEditable(dto.sessionId, vehicle?.id || dto.vehicleId || null);
 
     // Vehicle lines: the expected quantity is the stock on that vehicle (0 if the item is not on it).
     // Never take the client value here, it may come from warehouse stock and would book out parts the vehicle never had.
