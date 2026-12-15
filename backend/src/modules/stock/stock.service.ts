@@ -608,6 +608,8 @@ export class StockService {
         requestsQb.andWhere("request.status = :status", { status: params.status });
       }
     }
+    // Archived (replaced/retired) vehicles get no restock
+    requestsQb.andWhere("vehicle.archivedAt IS NULL");
     if (branchId) {
       requestsQb.andWhere("vehicle.branchId = :branchId", { branchId });
     }

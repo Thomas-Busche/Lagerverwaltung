@@ -7,6 +7,7 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 
 import { CreateVehicleDto } from "./dto/create-vehicle.dto";
 import { ReplaceVehicleDto } from "./dto/replace-vehicle.dto";
+import { RetireVehicleDto } from "./dto/retire-vehicle.dto";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto";
 import { Vehicle } from "./entities/vehicle.entity";
 import { VehiclesService } from "./vehicles.service";
@@ -46,6 +47,13 @@ export class VehiclesController {
   @Permissions("vehicles.create", "vehicles.edit", "stock.manage")
   replace(@Req() req: Request, @Param("id") id: string, @Body() data: ReplaceVehicleDto) {
     return this.vehiclesService.replace(id, data, req.user?.branchId, req.user?.id ?? null);
+  }
+
+  /** Stilllegen: archive without successor; parts go back to a warehouse or stay on the vehicle. */
+  @Post(":id/retire")
+  @Permissions("vehicles.edit", "stock.manage")
+  retire(@Req() req: Request, @Param("id") id: string, @Body() data: RetireVehicleDto) {
+    return this.vehiclesService.retire(id, data, req.user?.branchId, req.user?.id ?? null);
   }
 
   @Patch(":id")
