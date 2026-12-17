@@ -2,7 +2,7 @@
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import type PDFKit from "pdfkit";
-import puppeteer from 'puppeteer';
+import { launchPdfBrowser } from '../../common/utils/puppeteer-launch.util';
 import QRCode from "qrcode";
 
 import { escapeCsvCell } from "../../common/utils/csv.util";
@@ -1011,19 +1011,8 @@ export class ExportService {
     // Inject CSS
     const fullHtml = html.replace('</head>', `<style>${template.css}</style></head>`);
 
-    // --no-sandbox ist in Docker-Containern erforderlich, wenn kein SYS_ADMIN-Capability
-    // oder kein angepasstes seccomp-Profil gesetzt ist. Der Backend-Prozess läuft als
-    // Nicht-Root (USER nestjs, DOCKER-ROOT-Fix), daher ist das Risiko akzeptabel.
-    // Zum Deaktivieren: PUPPETEER_DISABLE_SANDBOX=false in .env setzen.
-    const useSandbox = process.env.PUPPETEER_DISABLE_SANDBOX !== 'true';
-    const browser = await puppeteer.launch({
-      headless: true,
-      executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
-      args: [
-        ...(!useSandbox ? ['--no-sandbox', '--disable-setuid-sandbox'] : []),
-        '--disable-dev-shm-usage',
-      ],
-    });
+    // Sandbox-Wahl und Rückfall ohne Sandbox: siehe launchPdfBrowser().
+    const browser = await launchPdfBrowser();
 
     try {
       const page = await browser.newPage();

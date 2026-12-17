@@ -5,6 +5,17 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.12.1] – 2026-12-17 · QR-Code-Katalog wieder lauffähig
+
+**Kurz:** Der QR-Code-Katalog (PDF) brach auf dem NAS mit „Failed to launch the browser process … setuid sandbox“ ab. Chromium durfte im Container keine Sandbox-Namespaces anlegen.
+
+**Nach dem Update:** Nichts von Hand nötig, keine Änderung an `docker-compose.main.yml` oder `.env`.
+
+### Fehlerbehebung
+- **PDF-Export mit Chromium (QR-Code-Katalog, Bestell-PDF):** Chromium wird zuerst mit Sandbox gestartet. Verweigert der Host das, startet es einmalig ohne Sandbox neu und merkt sich das bis zum nächsten Neustart (Warnung im Log). `PUPPETEER_DISABLE_SANDBOX=true` schaltet die Sandbox weiter ganz ab, `false` erzwingt sie.
+
+---
+
 ## [4.12.0] – 2026-12-11 · Fahrzeug stilllegen, Kennzeichen wiederverwenden, Löschen nach 10 Jahren
 
 **Kurz:** Fahrzeuge, die ohne Nachfolger abgegeben werden, lassen sich jetzt **stilllegen**, statt sie zu löschen. Die Teile gehen zurück ins Teilelager oder bleiben auf dem Fahrzeug, die Inventuren bleiben erhalten. Außerdem muss ein Kennzeichen nur noch unter den aktiven Fahrzeugen eindeutig sein, damit es nach Jahren an einem anderen Fahrzeug wiederkommen kann.

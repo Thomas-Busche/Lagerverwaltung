@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import puppeteer from "puppeteer";
+import { launchPdfBrowser } from "../../common/utils/puppeteer-launch.util";
 import { DataSource, In, Repository } from "typeorm";
 
 import { Branch } from "../branches/entities/branch.entity";
@@ -1207,11 +1207,7 @@ export class PurchasingService {
   <div>Seite <span class="pageNumber"></span> / <span class="totalPages"></span></div>
 </div>`;
 
-    const browser = await puppeteer.launch({
-      headless: true,
-      executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
-      args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-    });
+    const browser = await launchPdfBrowser();
 
     try {
       const page = await browser.newPage();
