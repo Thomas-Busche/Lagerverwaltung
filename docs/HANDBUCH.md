@@ -1090,7 +1090,7 @@ Das Update lädt nur die Programm-Images (backend, frontend) neu und startet nur
    | `DB_POOL_SIZE` | Datenbankverbindungen im Pool (Standard: 80, ausreichend für 200 Techniker) | `80` |
    | `JWT_EXPIRES_IN` | Laufzeit der Sitzungs-Tokens (Standard: 15 Minuten, OWASP-Empfehlung) | `15m` |
    | `LOG_ARCHIVE_ENCRYPTION_KEY` | **Empfohlen:** Passphrase für AES-256-GCM-Verschlüsselung der Log-Archive (optional) | beliebiger String |
-   | `PUPPETEER_DISABLE_SANDBOX` | Auf `true` setzen wenn Puppeteer im Container keine Sandbox nutzen darf (Synology) | `true` |
+   | `PUPPETEER_DISABLE_SANDBOX` | Optional. Nicht gesetzt: Chromium versucht die Sandbox und läuft ohne weiter, wenn der Host sie verweigert (z. B. UGREEN/Synology). `true`: nie Sandbox, `false`: Sandbox erzwingen | `true` |
 
    > **Sicherheitshinweis (ab v4.3):** Das System startet ohne korrekt gesetztes `DEFAULT_ADMIN_PASSWORD` in Production-Umgebungen mit einem Fehler. Alle Secrets ohne gesetzten Wert in der `.env` führen ebenfalls zum Abbruch — es gibt keine unsicheren Standardwerte mehr.
 
@@ -1254,5 +1254,5 @@ Sie werden auf dem Server gespeichert. Einmal ab- und wieder anmelden.
 **Ein Lieferschein-PDF wird nicht angezeigt.**
 Die Datei muss im eingestellten Ordner liegen (`{NL-CODE}_{Name}/{JJJJ}/{MM}/`) und die Auftragsnummer im Dateinamen enthalten. Der Ordner wird jede Minute geprüft. Die IT prüft `DELIVERY_NOTES_STORAGE_HOST_PATH` in der `.env`.
 
-**Das Bestell-PDF lässt sich im Container nicht erzeugen.**
-Auf manchen NAS (z. B. Synology) fehlt die Sandbox für Chromium. In der `.env` `PUPPETEER_DISABLE_SANDBOX=true` setzen und neu starten.
+**Das Bestell-PDF oder der QR-Code-Katalog lässt sich im Container nicht erzeugen.**
+Seit 4.12.1 fällt der PDF-Export automatisch auf „ohne Sandbox“ zurück, wenn der NAS die Chromium-Sandbox nicht erlaubt (im Log steht dann einmal eine Warnung `Chromium-Sandbox auf diesem Host nicht verfügbar`). Steht `PUPPETEER_DISABLE_SANDBOX=false` in der `.env`, ist dieser Rückfall abgeschaltet: Zeile entfernen und neu starten.
