@@ -951,62 +951,66 @@ export class ExportService {
     // Replace placeholders using simple string replacement (Mustache-style)
     let html = template.html;
     
-    // Simple conditionals: {{#key}}...{{/key}} (show if truthy), {{^key}}...{{/key}} (show if falsy)
-    const replaceConditional = (text: string, key: string, value: unknown, content: string) => {
+    // Simple conditionals: {{#key}}...{{/key}} (show if truthy), {{^key}}...{{/key}} (show if falsy).
+    // Der Inhalt des Blocks bleibt erhalten (z. B. "Fahrzeug:"-Label, Trennstrich vor der Zusatzbezeichnung);
+    // die Platzhalter darin werden danach ersetzt.
+    const replaceConditional = (text: string, key: string, value: unknown) => {
       const showPattern = new RegExp(`\\{\\{#${key}\\}\\}([\\s\\S]*?)\\{\\{\\/${key}\\}\\}`, 'g');
       const hidePattern = new RegExp(`\\{\\{\\^${key}\\}\\}([\\s\\S]*?)\\{\\{\\/${key}\\}\\}`, 'g');
-      text = text.replace(showPattern, value ? content : '');
-      text = text.replace(hidePattern, value ? '' : content);
+      text = text.replace(showPattern, (_m, inner: string) => (value ? inner : ''));
+      text = text.replace(hidePattern, (_m, inner: string) => (value ? '' : inner));
       return text;
     };
+    // Ersetzen ohne Sonderbedeutung von "$" im Ersatztext (Artikeltexte können "$" enthalten).
+    const put = (text: string, key: string, value: string) =>
+      text.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), () => value);
 
     // Replace header values
-    html = html.replace(/\{\{title\}\}/g, escapeHtml(title));
-    html = html.replace(/\{\{subtitle\}\}/g, escapeHtml(subtitle));
-    html = replaceConditional(html, 'logo', company.logoDataUrl, company.logoDataUrl || '');
-    html = html.replace(/\{\{logo\}\}/g, company.logoDataUrl || '');
-    html = replaceConditional(html, 'vehicle', vehicleName, vehicleName || '');
-    html = html.replace(/\{\{vehicle\}\}/g, escapeHtml(vehicleName || ''));
-    html = replaceConditional(html, 'technician', technicianName, technicianName || '');
-    html = html.replace(/\{\{technician\}\}/g, escapeHtml(technicianName || ''));
+    html = put(html, 'title', escapeHtml(title));
+    html = put(html, 'subtitle', escapeHtml(subtitle));
+    html = replaceConditional(html, 'logo', company.logoDataUrl);
+    html = put(html, 'logo', company.logoDataUrl || '');
+    html = replaceConditional(html, 'vehicle', vehicleName);
+    html = put(html, 'vehicle', escapeHtml(vehicleName || ''));
+    html = replaceConditional(html, 'technician', technicianName);
+    html = put(html, 'technician', escapeHtml(technicianName || ''));
 
-    // Build group headers HTML
-    let groupHeadersHtml = '';
-    let itemsHtml = '';
+    // Zeilen gruppenweise aufbauen: Überschrift der Warengruppe, direkt darunter ihre Artikel.
+    // Früher wurden erst alle Überschriften und danach alle Artikel ausgegeben.
+    const groupHeaderBlock = /\{\{#groupHeaders\}\}([\s\S]*?)\{\{\/groupHeaders\}\}/;
+    const itemsBlock = /\{\{#items\}\}([\s\S]*?)\{\{\/items\}\}/;
+    const groupHeaderTemplate = html.match(groupHeaderBlock)?.[1];
+    const itemTemplate = html.match(itemsBlock)?.[1];
 
+    let rowsHtml = '';
     for (const group of groups) {
-      // Extract template for group header
-      const groupHeaderMatch = html.match(/\{\{#groupHeaders\}\}([\s\S]*?)\{\{\/groupHeaders\}\}/);
-      if (groupHeaderMatch) {
-        let groupHeaderTemplate = groupHeaderMatch[1];
-        groupHeaderTemplate = groupHeaderTemplate.replace(/\{\{groupName\}\}/g, escapeHtml(group.groupName));
-        groupHeadersHtml += groupHeaderTemplate;
+      if (groupHeaderTemplate !== undefined) {
+        rowsHtml += put(groupHeaderTemplate, 'groupName', escapeHtml(group.groupName));
       }
-
-      // Build items for this group
-      const itemMatch = html.match(/\{\{#items\}\}([\s\S]*?)\{\{\/items\}\}/);
-      if (itemMatch) {
-        const itemTemplate = itemMatch[1];
+      if (itemTemplate !== undefined) {
         for (const item of group.items) {
-          let itemHtml = itemTemplate;
           const codeVal = item.qrCodeValue?.trim() || item.code;
-          
-          itemHtml = replaceConditional(itemHtml, 'manufacturerTag', item.manufacturer, item.manufacturer || '');
-          itemHtml = itemHtml.replace(/\{\{manufacturer\}\}/g, escapeHtml(item.manufacturer || ''));
-          itemHtml = itemHtml.replace(/\{\{code\}\}/g, escapeHtml(codeVal));
-          itemHtml = itemHtml.replace(/\{\{description\}\}/g, escapeHtml(item.description || ''));
-          itemHtml = replaceConditional(itemHtml, 'secondaryDescription', item.descriptionSecondary, item.descriptionSecondary || '');
-          itemHtml = itemHtml.replace(/\{\{secondaryDescription\}\}/g, escapeHtml(item.descriptionSecondary || ''));
-          itemHtml = itemHtml.replace(/\{\{qrCodeDataUrl\}\}/g, qrCodes.get(codeVal) || '');
-          
-          itemsHtml += itemHtml;
+          let itemHtml = itemTemplate;
+          itemHtml = replaceConditional(itemHtml, 'manufacturerTag', item.manufacturer);
+          itemHtml = replaceConditional(itemHtml, 'secondaryDescription', item.descriptionSecondary);
+          itemHtml = put(itemHtml, 'manufacturer', escapeHtml(item.manufacturer || ''));
+          itemHtml = put(itemHtml, 'code', escapeHtml(codeVal));
+          itemHtml = put(itemHtml, 'description', escapeHtml(item.description || ''));
+          itemHtml = put(itemHtml, 'secondaryDescription', escapeHtml(item.descriptionSecondary || ''));
+          itemHtml = put(itemHtml, 'qrCodeDataUrl', qrCodes.get(codeVal) || '');
+          rowsHtml += itemHtml;
         }
       }
     }
 
-    // Replace group headers and items blocks
-    html = html.replace(/\{\{#groupHeaders\}\}[\s\S]*?\{\{\/groupHeaders\}\}/g, groupHeadersHtml);
-    html = html.replace(/\{\{#items\}\}[\s\S]*?\{\{\/items\}\}/g, itemsHtml);
+    // Alle Zeilen dort einsetzen, wo die Gruppenüberschrift steht (sonst an der Stelle des Artikel-Blocks).
+    if (groupHeaderTemplate !== undefined) {
+      html = html.replace(groupHeaderBlock, () => rowsHtml);
+    } else {
+      html = html.replace(itemsBlock, () => rowsHtml);
+    }
+    html = html.replace(new RegExp(groupHeaderBlock.source, 'g'), '');
+    html = html.replace(new RegExp(itemsBlock.source, 'g'), '');
 
     // Inject CSS
     const fullHtml = html.replace('</head>', `<style>${template.css}</style></head>`);
