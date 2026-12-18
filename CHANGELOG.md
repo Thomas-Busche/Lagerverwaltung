@@ -5,6 +5,18 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.12.2] – 2026-12-18 · QR-Code-Katalog wieder nach Warengruppen sortiert
+
+**Kurz:** Im QR-Code-Katalog (Wagenbestand) standen alle Warengruppen-Überschriften („Ricoh Ersatzteil“, „Ricoh Verbrauchsmaterial“ …) gesammelt oben und alle Artikel danach. Jetzt steht jede Überschrift wieder direkt über ihren Artikeln.
+
+**Nach dem Update:** Nichts von Hand nötig.
+
+### Fehlerbehebung
+- **QR-Code-Katalog:** Artikel erscheinen unter ihrer Warengruppe.
+- **QR-Code-Katalog:** Bedingte Blöcke der Vorlage behalten ihren Text. Dadurch stehen wieder „Fahrzeug:“ und „Monteur:“ vor Kennzeichen und Name, und Bezeichnung und Zusatzbezeichnung sind durch „ — “ getrennt statt zusammengeklebt. Ein hinterlegtes Firmenlogo wird als Bild gezeigt.
+
+---
+
 ## [4.12.1] – 2026-12-17 · QR-Code-Katalog wieder lauffähig
 
 **Kurz:** Der QR-Code-Katalog (PDF) brach auf dem NAS mit „Failed to launch the browser process … setuid sandbox“ ab. Chromium durfte im Container keine Sandbox-Namespaces anlegen.
