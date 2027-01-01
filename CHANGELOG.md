@@ -5,6 +5,34 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ---
 
+## [4.13.0] – 2027-01-01 · Monatlicher Dependency-Checkup
+
+> **Hintergrund:** Turnusmäßiger Sicherheits-Checkup: veraltete/unsichere Abhängigkeiten geprüft und auf aktuelle, sichere Versionen angehoben. Verifiziert über `tsc --noEmit`, `npm run build` und (Backend) `npm test`; **kein** separater Live-Test in Docker (diese Session lief isoliert in der Cloud ohne Docker-Zugriff).
+
+### Backend
+- `npm update` + `npm audit fix` innerhalb bestehender Versionsbereiche (nur Lockfile-Änderungen).
+- `adm-zip` (0.6.1 → 0.7.2) und `nodemailer` (10.2.1 → 11.4.1) einzeln auf die jeweils neueste Hauptversion angehoben.
+- Veralteten `overrides`-Eintrag für `js-yaml` (4.1.1 → 4.3.3) aktualisiert – der Override war auf eine inzwischen selbst verwundbare Version gepinnt und blockierte den automatischen Fix; schließt 5 bekannte CVEs.
+- `pdfkit` (→0.21.0) und `web-push` (→4.0.0) einzeln versucht, aber zurückgerollt: beide ziehen inzwischen ESM-only-Pakete nach sich (`fontkit` bzw. `web-push` selbst), was zwei Jest-Testsuiten brach.
+- `helmet` (→9.0.0) und `ts-loader` (→10.0.1) nicht versucht: beide verlangen Node ≥ 22, die Docker-Images (Builder + Runner) nutzen aber `node:20-alpine`.
+- `puppeteer` (→26.3.0) aus Vorsicht nicht versucht (Historie mit Sandbox-Problemen in dieser App, siehe 4.12.1; kein Docker-Live-Test möglich).
+- **Ergebnis:** 38 → 27 offene npm-audit-Findings (vorher 28 moderate/9 high/1 critical, jetzt 25 moderate/2 high; verbleibend u. a. `unzipper`/`exceljs`-Zip-Slip, nur über Rolle MANAGER am `/inventory/template`-Upload erreichbar, Fix würde `exceljs` auf 1.7.0 zurückstufen – daher nicht automatisch gefixt).
+
+### Frontend
+- `npm update` + `npm audit fix` innerhalb bestehender Versionsbereiche (nur Lockfile-Änderungen, keine `package.json`-Änderung).
+- **Ergebnis:** 19 → 11 offene npm-audit-Findings (vorher 13 moderate/4 high/2 critical, jetzt 10 moderate/1 critical).
+
+### Bewusst zurückgestellt (Status geprüft, keine eigenständige Migration)
+- **TypeORM v1.x** – weiterhin sehr frisch (aktuell 1.1.4), kein Track Record.
+- **NestJS v12 gesamt** – ⚠️ `@nestjs/throttler` (aktuell 6.8.0) deklariert laut Peer-Dependencies inzwischen offiziell Unterstützung für `@nestjs/core ^12.0.0`. Der bisher dokumentierte Blocker scheint damit upstream behoben – Kandidat für eine dedizierte, von einem Menschen begleitete Migration.
+- **MUI v9** – keine neue Erkenntnis, letzter Versuch erzeugte 439 TypeScript-Fehler.
+- **Vite v8** – nutzt weiterhin den rolldown-Bundler, unverändert riskant.
+- **Zustand v5** – laut Eintrag 4.6.0 eine bewusste Design-Änderung (geänderte Selektor-Vergleichslogik, React-Fehler #185), kein Bugfix-Kandidat.
+- **TypeScript 7** – weiterhin zu frisch.
+- **ESLint 9/10** – weiterhin Flat-Config-Migration nötig.
+
+---
+
 ## [4.12.2] – 2026-12-18 · QR-Code-Katalog wieder nach Warengruppen sortiert
 
 **Kurz:** Im QR-Code-Katalog (Wagenbestand) standen alle Warengruppen-Überschriften („Ricoh Ersatzteil“, „Ricoh Verbrauchsmaterial“ …) gesammelt oben und alle Artikel danach. Jetzt steht jede Überschrift wieder direkt über ihren Artikeln.
